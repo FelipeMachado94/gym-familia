@@ -1,0 +1,27 @@
+// Todo lo que habla con Supabase está aquí.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+export async function currentSession() {
+  const { data } = await sb.auth.getSession();
+  return data.session;
+}
+export function sendLink(email) {
+  return sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+}
+export function signOut() { return sb.auth.signOut(); }
+export function onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => cb(s)); }
+
+// Una fila por perfil, sesión o medida. La seguridad (RLS) hace que cada persona solo lea y escriba lo suyo.
+export async function loadAll() {
+  const { data, error } = await sb.from('entries').select('key,data');
+  if (error) throw error;
+  return data;
+}
+export async function save(userId, key, obj) {
+  const { error } = await sb.from('entries')
+    .upsert({ user_id: userId, key, kind: obj.type, data: obj, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
+  if (error) throw error;
+}
