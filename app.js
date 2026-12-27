@@ -1,4 +1,4 @@
-import { currentSession, sendLink, signOut, loadAll, save, onAuth } from './store.js';
+import { currentSession, sendLink, signOut, loadAll, save, onAuth, authSettings, googleIn, passIn, passUp, setPass } from './store.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -602,6 +602,7 @@ function vPerfil(){
  if(p.inj.lumbar)h+=`<h3 style="margin-top:12px">Espalda baja</h3><label>¿Cómo es la molestia?<select id="plbsev">${[['leve','Leve, va y viene'],['fuerte','Fuerte, o baja por la pierna']].map(([v,t])=>`<option value="${v}" ${(p.lbSev||'leve')===v?'selected':''}>${t}</option>`).join('')}</select></label>`+(LBS(p)?`<p class="small">¿Te pasa alguna de estas? Si no, deja todo sin marcar.</p>${FLAGS.map((f,i)=>`<label class="chk"><input type="checkbox" id="pflag-${i}" ${(p.flags||[])[i]?'checked':''}> ${f}</label>`).join('')}`:'');
  h+=`<div class="row"><button class="pri" data-act="saveprof">Guardar perfil</button><button data-act="rmperson">Quitar perfil</button> <span id="profmsg" class="okmsg"></span></div></section>`;
  h+=`<section class="card"><h3>${p.custom?'Tu rutina':'Tu plan de la semana'}</h3>${r.days.map(d=>`<p><b>${d.wd!==undefined?wdName(d.wd)+' · ':''}${esc(d.name)}:</b> ${d.ex.map(x=>`<span class="pill">${esc(EX[x]?.n||x)}${allowed(who,x)?'':' (bloqueado)'}</span>`).join('')}</p>`).join('')}<p class="small"><b>Cardio:</b> ${esc(r.cardio.txt.split('. ')[0])}.</p><details class="why"><summary>Por qué este plan</summary><ul>${r.why.map(w=>`<li class="small">${esc(w)}</li>`).join('')}</ul><p class="small">${esc(r.cardio.txt)}</p></details></section>`+(p.custom?editor(p):'');
+ h+=`<section class="card"><h3>Tu contraseña</h3><p class="small">Ponla una vez y entras con tu correo y esta contraseña, sin esperar enlaces.</p><form id="setpwf"><label>Contraseña nueva<input id="newpw" type="password" autocomplete="new-password" minlength="6" required></label><button type="submit">Guardar contraseña</button></form><p id="setpwmsg" class="okmsg"></p></section>`;
  if(p.weight)h+=`<section class="card"><h3>Proteína orientativa</h3><p>Entre ${Math.round(p.weight*1.0)} y ${Math.round(p.weight*1.6)} g al día, repartida en las comidas. Es un rango de estudios, no un plan; con enfermedad renal u otra condición, consulta antes.</p></section>`;
  return h;
 }
@@ -738,18 +739,31 @@ function pics(k){const S2=(k,n)=>RAW+IMGS[k]+'/'+n+'.jpg';
  if(SVGS[k])return `<div class="fig">${SVGS[k].map((x,n)=>`<div class="svgpic${n?'':' on'}" role="img" aria-label="${n?'Final':'Inicio'} de ${esc(EX[k].n)}">${x}</div>`).join('')}<div class="figtabs"><button data-act="fig" data-n="0" aria-pressed="true">Inicio</button><button data-act="fig" data-n="1" aria-pressed="false">Final</button></div></div>`;
  if(!IMGS[k])return '';
  return `<div class="fig"><img class="on" alt="Posición inicial de ${esc(EX[k].n)}" loading="lazy" src="${S2(k,0)}"><img alt="Posición final de ${esc(EX[k].n)}" loading="lazy" src="${S2(k,1)}"><div class="figtabs"><button data-act="fig" data-n="0" aria-pressed="true">Inicio</button><button data-act="fig" data-n="1" aria-pressed="false">Final</button></div></div>${IMGNOTE[k]?`<p class="small">${IMGNOTE[k]}</p>`:''}`}
-function vLogin(msg){
+let AUTHS=null;
+async function vLogin(msg){
  $('#who').innerHTML='';$('#tabs').innerHTML='';
- $('#savestate').textContent='Inicia sesión con tu correo';
- $('#view').innerHTML=`<section class="card"><h2>Entrar</h2><p>Escribe tu correo y te llega un enlace para entrar. No hace falta contraseña. Cada persona ve solo sus datos.</p>
- <form id="loginf"><label>Correo<input id="lemail" type="email" autocomplete="email" required></label><button class="pri" type="submit">Enviarme el enlace</button></form><p id="lmsg" class="okmsg">${esc(msg||'')}</p></section>`;
+ $('#savestate').textContent='Entra para ver tus datos';
+ if(!AUTHS)AUTHS=await authSettings()||{};
+ const g=!!(AUTHS.external&&AUTHS.external.google);
+ $('#view').innerHTML=`<section class="card login"><h2>Entrar</h2><p class="small">Cada persona ve solo sus datos.</p>
+ ${g?`<button class="gbtn" data-act="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Entrar con Google</button><div class="or"><span>o con tu correo y una contraseña</span></div>`:'<h3>Con correo y contraseña</h3>'}
+ <form id="pwf"><label>Correo<input id="pemail" type="email" autocomplete="email" required></label><label>Contraseña<input id="ppass" type="password" autocomplete="current-password" minlength="6" required></label>
+ <div class="row"><button class="pri" type="submit" data-m="in">Entrar</button><button type="submit" data-m="up">Crear cuenta</button></div></form><p id="pmsg" class="okmsg">${esc(msg||'')}</p>
+ <details class="why"><summary>Prefiero que me llegue un enlace al correo</summary><form id="loginf"><label>Correo<input id="lemail" type="email" autocomplete="email" required></label><button type="submit">Enviarme el enlace</button></form><p id="lmsg" class="okmsg"></p></details></section>`;
 }
+document.addEventListener('click',ev=>{const gb=ev.target.closest('[data-act="google"]');if(gb){gb.disabled=true;googleIn().then(({error})=>{if(error){gb.disabled=false;$('#pmsg').textContent='No se pudo abrir Google. Entra con correo y contraseña.'}})}},true);
+const authErr=(e,m)=>{const t=(e&&e.message||'').toLowerCase();if(/rate|security purposes|too many/.test(t))return 'Se hicieron muchos intentos seguidos. Espera unos minutos o entra de otra forma.';if(/invalid login/.test(t))return 'El correo o la contraseña no coinciden. Si antes entrabas con enlace, todavía no tienes contraseña: entra con Google o con el enlace y ponla en Perfil.';if(/already registered|already exists/.test(t))return 'Ese correo ya tiene cuenta. Toca Entrar.';if(/not confirmed/.test(t))return 'Falta confirmar el correo: abre el mensaje que te llegó.';if(/password/.test(t))return 'La contraseña necesita al menos 6 caracteres.';return m};
 document.addEventListener('submit',async ev=>{
+ if(ev.target.id==='pwf'){ev.preventDefault();const pwMode=ev.submitter?.dataset.m||'in',email=$('#pemail').value.trim(),pw=$('#ppass').value;if(!email||!pw)return;const M=$('#pmsg');M.textContent=pwMode==='up'?'Creando tu cuenta…':'Entrando…';
+  if(pwMode==='up'){const {data,error}=await passUp(email,pw);if(error){M.textContent=authErr(error,'No se pudo crear la cuenta. Inténtalo de nuevo.');return}if(!data.session){M.textContent='Te mandamos un correo para confirmar la cuenta. Ábrelo y después entra con tu contraseña.';return}}
+  else{const {error}=await passIn(email,pw);if(error){M.textContent=authErr(error,'No se pudo entrar. Inténtalo de nuevo.');return}}
+  if(!uid)start();return}
+ if(ev.target.id==='setpwf'){ev.preventDefault();const pw=$('#newpw').value,M=$('#setpwmsg');if(pw.length<6){M.textContent='Usa al menos 6 caracteres.';return}M.textContent='Guardando…';const {error}=await setPass(pw);M.textContent=error?authErr(error,'No se pudo guardar la contraseña. Inténtalo de nuevo.'):'Listo. La próxima vez entras con tu correo y esta contraseña.';if(!error)$('#newpw').value='';return}
  if(ev.target.id!=='loginf')return;ev.preventDefault();
  const email=$('#lemail').value.trim();if(!email)return;
  $('#lmsg').textContent='Enviando…';
  const {error}=await sendLink(email);
- $('#lmsg').textContent=error?'No se pudo enviar el enlace. Espera unos minutos e inténtalo de nuevo.':'Revisa tu correo y abre el enlace desde este mismo celular.';
+ $('#lmsg').textContent=error?'No se pudo enviar el enlace: el correo de la app manda pocos por hora. Entra con contraseña o con Google, o espera un rato.':'Revisa tu correo y abre el enlace desde este mismo celular.';
 });
 async function start(){
  const s=await currentSession();

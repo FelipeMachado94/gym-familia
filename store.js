@@ -11,6 +11,14 @@ export async function currentSession() {
 export function sendLink(email) {
   return sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
 }
+const back = () => location.origin + location.pathname;
+export async function authSettings() {
+  try { const r = await fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+export function googleIn() { return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() } }); }
+export function passIn(email, password) { return sb.auth.signInWithPassword({ email, password }); }
+export function passUp(email, password) { return sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } }); }
+export function setPass(password) { return sb.auth.updateUser({ password }); }
 export function signOut() { return sb.auth.signOut(); }
 export function onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => cb(s)); }
 
