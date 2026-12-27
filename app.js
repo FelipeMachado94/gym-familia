@@ -110,13 +110,14 @@ function dose(pid,ex){const p=prof(pid),e=EX[ex]||{},age=+p.age||0,v=lvl(p),I=p.
  const main=COMP.includes(e.pat)&&e.inc>0&&!['abductor','aductor','aperturas'].includes(ex);let lo,hi;
  if(!e.inc){lo=e.lo;hi=e.hi}
  else if(age>=65||LBS(p)||(I.hombro&&e.sh)||(I.codo&&/Brazo|Antebrazo/.test(e.pat))){lo=main?10:12;hi=15}
- else if(fzG&&!/músculo|Tonificar/.test(g)&&main&&v>=1&&/Barra/.test(e.eq||'')){lo=age>=50?6:4;hi=age>=50?8:6}
+ else if(fzG&&!/músculo|Tonificar/.test(g)&&main&&v>=1&&/Barra/.test(e.eq||'')){lo=6;hi=8}
  else if(main){lo=v>=1&&age<50?6:8;hi=v>=1&&age<50?10:12}
  else{lo=10;hi=15}
  const ramp=risk?6:3;let sets=3;
  if(w>=ramp&&v>=1&&main&&!risk&&/músculo|Fuerza/.test(g)&&(nd<=4||(p.split||'grupos')==='grupos'))sets=4;
  const rest=main?(fzG&&v>=1&&!risk&&/Barra/.test(e.eq||'')?180:120):90;
  const rir=v===0||risk?'Termina cada serie con 2 o 3 repeticiones de reserva.':main?'Termina cada serie a 1 o 2 repeticiones del fallo.':'Lleva la última serie cerca del fallo, con técnica limpia.';
+ if(!e.t&&lo<6){lo=6;hi=Math.max(hi,8)}
  return{sets,lo,hi,rest,rir}}
 const E=(pid,ex)=>{const d=dose(pid,ex);return{...EX[ex],lo:d.lo,hi:d.hi}};
 function plan(p){
@@ -175,7 +176,7 @@ function plan(p){
  if(I.rodilla)why.push('Rodillas: sin zancadas, búlgara ni escalón al inicio; cardio en elíptica o bicicleta.');
  if(I.hombro&&shSt(p)==='no')why.push('Hombro: sin ejercicios que lo carguen hasta registrar lo que autorizó el médico o fisioterapeuta; se cambian por versiones seguras.');
  if(I.hombro&&shSt(p)==='limite'){days.filter(isUp).slice(0,2).forEach(x=>x.ex.push('rotext'));why.push('Hombro autorizado con límite: solo ejercicios livianos con el brazo por debajo de la altura del hombro (remos, rotación externa con banda, brazos). Nada por encima de la cabeza ni fondos. Si duele, se para.')}
- const big=risk?'10 a 15':fz&&v>=1&&bar?'4 a 6 con barra y 6 a 10 en el resto':age>=50||v===0?'8 a 12':'6 a 10';
+ const big=risk?'10 a 15':fz&&v>=1&&bar?'6 a 8 con barra y 6 a 10 en el resto':age>=50||v===0?'8 a 12':'6 a 10';
  why.push(`Series y repeticiones según tu edad, meta y experiencia: ejercicios grandes de ${big} repeticiones con 2 minutos de descanso${fz&&v>=1&&!risk?' (3 minutos en los de barra)':''}, y los más pequeños de 10 a 15 con 90 segundos.`);
  why.push(risk||v===0?'Siempre 3 series por ejercicio, dejando 2 o 3 repeticiones de reserva; las primeras semanas, con poco peso para aprender la técnica.':`Siempre 3 series por ejercicio${/músculo|Fuerza/.test(g)?', y 4 en los ejercicios grandes tras las primeras 3 semanas':''}, terminando a 1 o 2 repeticiones del fallo.`);
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
