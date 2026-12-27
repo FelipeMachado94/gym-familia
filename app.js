@@ -106,14 +106,14 @@ function fixL(p,L){const I=p.inj||{},adv=p.adv||{};let o=L.map(x=>adv[x]||x);
 const COMP=['Sentadilla','Bisagra de cadera','Empuje','Tracción','Pierna a una pierna','Glúteo'];
 function dose(pid,ex){const p=prof(pid),e=EX[ex]||{},age=+p.age||0,v=lvl(p),I=p.inj||{},risk=I.hombro||LBS(p)||age>=65,w=weeksFor(pid),g=p.goal||'',fzG=/Fuerza/.test(g),nd=Math.min(5,wdList(p).length||+p.days||3);
  if(e.cardio)return{sets:1,lo:e.lo,hi:e.hi,rest:0,rir:''};
- if(e.t||['Core','Espalda y postura','Equilibrio'].includes(e.pat))return{sets:risk||v===0?2:3,lo:e.lo,hi:e.hi,rest:60,rir:'Con buena técnica, sin llegar a temblar.'};
+ if(e.t||['Core','Espalda y postura','Equilibrio'].includes(e.pat))return{sets:3,lo:e.lo,hi:e.hi,rest:60,rir:'Con buena técnica, sin llegar a temblar.'};
  const main=COMP.includes(e.pat)&&e.inc>0&&!['abductor','aductor','aperturas'].includes(ex);let lo,hi;
  if(!e.inc){lo=e.lo;hi=e.hi}
  else if(age>=65||LBS(p)||(I.hombro&&e.sh)||(I.codo&&/Brazo|Antebrazo/.test(e.pat))){lo=main?10:12;hi=15}
  else if(fzG&&!/músculo|Tonificar/.test(g)&&main&&v>=1&&/Barra/.test(e.eq||'')){lo=age>=50?6:4;hi=age>=50?8:6}
  else if(main){lo=v>=1&&age<50?6:8;hi=v>=1&&age<50?10:12}
  else{lo=10;hi=15}
- const ramp=risk?6:3;let sets=w>=ramp||nd<=2?3:2;
+ const ramp=risk?6:3;let sets=3;
  if(w>=ramp&&v>=1&&main&&!risk&&/músculo|Fuerza/.test(g)&&(nd<=4||(p.split||'grupos')==='grupos'))sets=4;
  const rest=main?(fzG&&v>=1&&!risk&&/Barra/.test(e.eq||'')?180:120):90;
  const rir=v===0||risk?'Termina cada serie con 2 o 3 repeticiones de reserva.':main?'Termina cada serie a 1 o 2 repeticiones del fallo.':'Lleva la última serie cerca del fallo, con técnica limpia.';
@@ -177,11 +177,11 @@ function plan(p){
  if(I.hombro&&shSt(p)==='limite'){days.filter(isUp).slice(0,2).forEach(x=>x.ex.push('rotext'));why.push('Hombro autorizado con límite: solo ejercicios livianos con el brazo por debajo de la altura del hombro (remos, rotación externa con banda, brazos). Nada por encima de la cabeza ni fondos. Si duele, se para.')}
  const big=risk?'10 a 15':fz&&v>=1&&bar?'4 a 6 con barra y 6 a 10 en el resto':age>=50||v===0?'8 a 12':'6 a 10';
  why.push(`Series y repeticiones según tu edad, meta y experiencia: ejercicios grandes de ${big} repeticiones con 2 minutos de descanso${fz&&v>=1&&!risk?' (3 minutos en los de barra)':''}, y los más pequeños de 10 a 15 con 90 segundos.`);
- why.push(risk||v===0?`Empiezas con 2 series y pasas a 3 ${risk?'tras 6 semanas':'tras 3 semanas'}, siempre dejando 2 o 3 repeticiones de reserva.`:`Empiezas con 2 series y a las 3 semanas pasas a 3${/músculo|Fuerza/.test(g)&&d<=4?' (4 en los ejercicios grandes)':''}, terminando a 1 o 2 repeticiones del fallo.`);
+ why.push(risk||v===0?'Siempre 3 series por ejercicio, dejando 2 o 3 repeticiones de reserva; las primeras semanas, con poco peso para aprender la técnica.':`Siempre 3 series por ejercicio${/músculo|Fuerza/.test(g)?', y 4 en los ejercicios grandes tras las primeras 3 semanas':''}, terminando a 1 o 2 repeticiones del fallo.`);
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
  if(gym)why.push('Se eligen versiones con más evidencia para crecer: curl femoral sentado, tríceps con el brazo arriba y ejercicios con buen estiramiento del músculo.');
  days.forEach(x=>{x.ex=fixL(p,x.ex);if(casa)x.ex=x.ex.filter(k=>!/Máquina|Polea|Barra fija/.test(EX[k]?.eq||''));if(!x.ex.some(k=>EX[k]?.pat==='Core'))x.ex.push(casa?'crunch':'plancha')});
- why.push('Cada sesión lleva al menos un ejercicio de abdomen. Con 3 series, una sesión dura de 1 hora a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media. Las primeras semanas, con 2 series, son más cortas.');
+ why.push('Cada sesión lleva al menos un ejercicio de abdomen. Con 3 series por ejercicio, una sesión dura de 1 hora a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media. Si eliges menos tiempo, se quitan ejercicios del final, nunca series.');
  schedule(p,days);
  return{days,why,cardio:cardioPlan(p)};
 }
@@ -356,7 +356,7 @@ function vSession(p){
  return `<div class="focus"><div class="vpager" id="pager">${pages.map((x,k)=>`<div class="vpage" data-p="${k}"><div class="wrap">${x}</div></div>`).join('')}</div>${h}</div>`;
 }
 function mkItems(pid,day){return fitTime(pid,(dayOf(pid,day).ex||[]).filter(ex=>EX[ex]).filter(ex=>allowed(pid,ex))).map(ex=>{const s=suggest(pid,ex),e=E(pid,ex),L=lastFor(pid,ex,1)[0];const lw=L?Math.max(...L.it.sets.map(x=>+x.w||0)):null;return{ex,ss:ssPairs(pid,fitTime(pid,(dayOf(pid,day).ex||[]).filter(k=>EX[k]&&allowed(pid,k))))[ex]||'',sets:Array.from({length:dose(pid,ex).sets},(_,j)=>({w:s.w===''?'':+s.w||0,r:L&&lw===(+s.w||0)&&L.it.sets[j]?+L.it.sets[j].r||e.lo:e.lo,f:'',done:false})),pain:false}})}
-function nSets(pid){const p=prof(pid),I=p.inj||{};if(I.hombro||I.lumbar||(+p.age||0)>=65)return weeksFor(pid)>=6?3:2;return +p.days<=2||weeksFor(pid)>=3?3:2}
+function nSets(pid){return 3}
 function weeksFor(pid){const f=S.sessions.filter(s=>s.pid===pid).sort((a,b)=>a.ts-b.ts)[0];return f?daysBetween(f.date,today())/7:0}
 function prevSet(pid,ex,j){const L=lastFor(pid,ex,1)[0];return L?L.it.sets[j]||null:null}
 function exCard(it,i){
