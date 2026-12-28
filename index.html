@@ -298,6 +298,10 @@ html.snapy{scroll-snap-type:y proximity}
 .srow.done .feel{grid-column:2}
 }
 @media(max-width:310px){.srow:not(.done)>.step{grid-template-columns:34px minmax(0,1fr) 34px}.srow .step small{display:none}}
+.delbtn{color:var(--acc)}
+.deldlg{width:min(92vw,420px);border:0;border-radius:24px;padding:22px 20px;background:var(--surface);color:var(--ink)}
+.deldlg::backdrop{background:rgba(0,0,0,.6)}
+.deldlg h2{margin:0 0 8px}.deldlg p{margin:0 0 14px}.deldlg .big2+.big2{margin-top:8px}
 .reop{display:grid;gap:10px;margin-top:14px;border-color:var(--acc)}
 
 </style>
