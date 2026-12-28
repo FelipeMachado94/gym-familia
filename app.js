@@ -184,8 +184,14 @@ const CARE={lumbar:['c_deadbug','c_puente'],rodilla:['c_silla','c_puente'],hombr
 function careKeys(pid){const I=prof(pid).inj||{},o=[];Object.keys(CARE).forEach(k=>{if(I[k])CARE[k].forEach(x=>{if(!o.includes(x))o.push(x)})});return o}
 function warmup(pid,ex){const p=prof(pid),f=ex.find(x=>isMain(x))||ex.find(x=>EX[x]&&EX[x].pat!=='Core')||ex[0],e=EX[f]||{},low=LOWER.includes(e.pat)||e.g==='Glúteo';return [p.place==='Casa'?'calorc':'calor',low?'caderas':(allowed(pid,'brazos')?'brazos':'c_escap')]}
 function cooldown(pid,ex){const o=[];ex.forEach(x=>(PST[EX[x]?.pat]||[]).forEach(k=>{if(!o.includes(k))o.push(k)}));return o.filter(k=>allowed(pid,k)).slice(0,5)}
-function stList(pid,keys,hold){return keys.map(k=>{const t=ST[k];return `<div class="stl">${t.img?`<img alt="${esc(t.n)}" loading="lazy" src="${stImg(t.img)}">`:'<div class="ph"></div>'}<div><b>${esc(t.n)}</b>${hold?` · ${hold}`:''}<div class="small">${esc(t.c)}</div></div></div>`}).join('')}
-const stImg=id=>RAW+id+'/0.jpg';
+function stList(pid,keys,hold){return keys.map(k=>{const t=ST[k];return `<button type="button" class="stl" data-st="${k}" aria-haspopup="dialog">${t.img?`<img alt="${esc(t.n)}" loading="lazy" src="${stImg(t.img)}">`:'<span class="ph"></span>'}<span><b>${esc(t.n)}</b>${hold?` · ${hold}`:''}<span class="small">${esc(t.c)}</span><span class="more">${t.img?'Ver en grande':'Ver más'}</span></span></button>`}).join('')}
+// Al tocar un calentamiento o estiramiento se abre con sus dos fotos grandes.
+function openSt(k){const t=ST[k],d=$('#stdlg');if(!t||!d)return;
+ d.innerHTML=`<div class="sthead"><h2 id="sttit">${esc(t.n)}</h2><button type="button" data-stclose>Cerrar</button></div>${t.img?[0,1].map(n=>`<img alt="${esc(t.n)}, foto ${n+1} de 2" src="${stImg(t.img,n)}">`).join(''):''}<p>${esc(t.c)}</p><a href="${vid(t.n)}" target="_blank" rel="noopener">Buscar video de técnica</a>`;
+ d.showModal();d.scrollTop=0}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){openSt(b.dataset.st);return}
+ if(ev.target.id==='stdlg'||ev.target.closest('[data-stclose]'))$('#stdlg').close()});
+const stImg=(id,n=0)=>RAW+id+'/'+n+'.jpg';
 // ---- Perfiles: precargas de ejemplo. Cada persona puede cambiar todo en Perfil ----
 const DEF={};
 const BASE={name:'',place:'Gimnasio',goal:'Salud y movilidad',level:'Empezando',days:3,inj:{}};
@@ -527,7 +533,7 @@ function updDots(){const d=$('#dots');if(d&&d.children){[...d.children].forEach(
 function goPage(k){if(!draft||!draft.g)return;const n=draft.items.length;k=Math.max(0,Math.min(n+1,k));draft.g.p=k;if(draft.showIdx){draft.showIdx=false;render()}const pg=$('#pager'),el=pg&&pg.children&&pg.children[k];if(el&&pg.scrollTo)pg.scrollTo({top:el.offsetTop,behavior:RM()?'auto':'smooth'});updDots()}
 let scT=null;
 document.addEventListener('scroll',ev=>{const pg=ev.target;if(!pg||pg.id!=='pager'||!draft||!draft.g)return;clearTimeout(scT);scT=setTimeout(()=>{if(!draft||!draft.g)return;const y=pg.scrollTop+pg.clientHeight*0.4;let k=0;[...pg.children].forEach((c,j)=>{if(c.offsetTop<=y)k=j});if(k!==draft.g.p){draft.g.p=k;updDots()}},90)},true);
-document.addEventListener('keydown',ev=>{if(!draft||!draft.open||!draft.g)return;if(/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName||''))return;if(ev.key==='ArrowRight')goPage(draft.g.p+1);if(ev.key==='ArrowLeft')goPage(draft.g.p-1)});
+document.addEventListener('keydown',ev=>{if(!draft||!draft.open||!draft.g||$('#stdlg')?.open)return;if(/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName||''))return;if(ev.key==='ArrowRight')goPage(draft.g.p+1);if(ev.key==='ArrowLeft')goPage(draft.g.p-1)});
 function aerForm(){return `<section class="card"><h3>Registrar caminata o aeróbico</h3><div class="row" style="margin-top:8px"><input id="aermin" inputmode="numeric" placeholder="Minutos" style="max-width:140px" aria-label="Minutos"><button data-act="saveaer">Guardar minutos</button> <span id="aermsg" class="okmsg"></span></div></section>`}
 let ob=null;
 function alertMsg(t){const v=$('#view');if(v&&v.insertAdjacentHTML)v.insertAdjacentHTML('afterbegin',`<div class="warn">${esc(t)}</div>`)}

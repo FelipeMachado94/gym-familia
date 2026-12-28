@@ -71,8 +71,13 @@ ul.hist li{border-bottom:1px solid var(--line);padding:12px 0}
 .pic{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#fff;display:block}
 .svgpic{padding:6px;aspect-ratio:4/3;border-radius:16px;background:#fff}.svgpic svg{width:100%;height:100%;display:block}
 .daychips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}.daychips button{flex:none;border-radius:999px;background:var(--surface);min-height:40px}.daychips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.stl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.stl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;width:100%;text-align:start;font-weight:400}
+.stl .small{display:block}.stl .more{display:block;margin-top:2px;font-size:13px;font-weight:700;color:var(--acc)}
 .stl img,.stl .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:#fff}.stl .ph{background:var(--surface2)}
+.stdlg{width:min(94vw,560px);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:22px;padding:0 16px 18px;background:var(--surface);color:var(--ink)}
+.stdlg::backdrop{background:rgba(0,0,0,.6)}
+.stdlg img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#fff;border-radius:14px;margin-bottom:10px}
+.sthead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;background:var(--surface)}.sthead h2{margin:0}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:700}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:'+';font-size:22px;color:var(--soft)}details[open]>summary::after{content:'−'}
@@ -310,6 +315,7 @@ html.snapy{scroll-snap-type:y proximity}
 </div></header>
 <nav id="tabs" aria-label="Secciones"></nav>
 <div id="timer" class="timer" hidden aria-live="polite"></div>
+<dialog id="stdlg" class="stdlg" aria-labelledby="sttit"></dialog>
 <main><div class="wrap" id="view"></div></main>
 
 <script type="module" src="app.js"></script>
