@@ -17,3 +17,4 @@ App web para que cada persona de la familia tenga su rutina de fuerza, registre 
 ## Avisos
 - No reemplaza al médico. El trabajo de un hombro lesionado depende de lo que autorice su médico o fisioterapeuta.
 - Las imágenes se cargan desde el proyecto free-exercise-db. Sus datos son de dominio público, pero las imágenes no están bajo esa licencia: revisar antes de un uso comercial.
+- `img/`: bird dog, equilibrio en un pie y elíptica. [Exercise data by RepDB (repdb.co)](https://repdb.co). Uso libre dentro de la app con este crédito; no se pueden usar como referencia para una IA generativa ni republicar como colección.
