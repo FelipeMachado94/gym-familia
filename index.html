@@ -184,6 +184,8 @@ html.focusing.exdone .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top
 .vpager::-webkit-scrollbar{display:none}
 .vpage{min-height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:calc(96px + env(safe-area-inset-top)) max(4vw,16px) calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
 .vpage>.wrap{width:100%}
+/* Última página: sin esto, Safari en iPhone vuelve al inicio al soltar el dedo pasado el fondo, porque ahí ya no la cuenta como visible y se ancla en su comienzo. */
+.vpage:last-child{scroll-margin-bottom:100vh}
 .gnav.stick{position:sticky;bottom:0;z-index:1;margin:4px calc(-1*max(4vw,16px)) calc(-28px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .focus .fig img{max-height:26svh}
 .focus .why{display:none}
