@@ -283,6 +283,22 @@ html.snapy{scroll-snap-type:y proximity}
 .etile .pair img{height:84px}
 .alti{grid-template-columns:132px minmax(0,1fr)}
 .alti .pair img{height:52px;width:100%}
+/* Series en celular: el peso y las repeticiones no caben junto a − y + con su unidad */
+.step input.wv{width:3.2em;flex:none}
+.mdate b,.mdate span{white-space:nowrap}
+@media(max-width:480px){.srow .step small{display:none}}
+@media(max-width:385px){
+.shead{display:none}
+.srow .step small{display:inline}
+.srow:not(.done){grid-template-columns:28px minmax(0,1fr) 48px}
+.srow:not(.done)>.num,.srow>.ck{grid-row:1/3}
+.srow:not(.done)>.step{grid-column:2;grid-template-columns:44px minmax(0,1fr) 44px}
+.srow>.ck{grid-column:3;width:48px;height:100%}
+.srow.done{grid-template-columns:30px minmax(0,1fr)}
+.srow.done .feel{grid-column:2}
+}
+@media(max-width:310px){.srow:not(.done)>.step{grid-template-columns:34px minmax(0,1fr) 34px}.srow .step small{display:none}}
+.reop{display:grid;gap:10px;margin-top:14px;border-color:var(--acc)}
 
 </style>
 </head>
