@@ -276,6 +276,13 @@ html.snapy{scroll-snap-type:y proximity}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:14px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:700;font-size:16px}
 .or{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:var(--soft);font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#fff;border-radius:10px;overflow:hidden}
+.pair img,.pair .ph{width:100%;height:68px;object-fit:cover;background:#fff;display:block;border-radius:0}
+.pair .ph{grid-column:1/-1}
+.pair.svg svg{width:100%;height:68px;display:block}
+.etile .pair img{height:84px}
+.alti{grid-template-columns:132px minmax(0,1fr)}
+.alti .pair img{height:52px;width:100%}
 
 </style>
 </head>
