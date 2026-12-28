@@ -425,6 +425,8 @@ function markSet(it,x){x.done=true;x.f=x.f||'justo';const best=bestBefore(who,it
 // Completar chulea lo que falte con lo que muestra la pantalla; tocarlo otra vez quita solo lo que chuleó Completar.
 function completeAll(it){let w=0;it.sets.forEach(x=>{if(!x.done){if(!(+x.w>0)&&w)x.w=w;markSet(it,x);x.auto=true}w=+x.w||w});}
 const faltaKg=it=>{const e=EX[it.ex];return e.inc>0&&!e.t&&exDone(it)&&!conKg(it)};
+// El peso de una serie pasa a las siguientes sin hacer, hasta la primera que se haya cambiado aparte.
+function setKg(it,j,v){const x=it.sets[j];x.w=v;if(j)x.own=true;for(const y of it.sets.slice(j+1)){if(y.own)break;if(!y.done)y.w=v}}
 // Peso escrito después de completar: va a todas las series y se vuelve a revisar si hay récord.
 function pesoTodas(it,v){it.sets.forEach(x=>{x.w=v;x.done=false});it.sets.forEach(x=>markSet(it,x))}
 function uncomplete(it){const au=it.sets.filter(x=>x.done&&x.auto);(au.length?au:it.sets).forEach(x=>{x.done=false;x.auto=false;x.pr=false})}
@@ -704,11 +706,11 @@ document.addEventListener('click',ev=>{
  if(a==='pickday'){const nd=b.dataset.day;draft={pid:who,day:nd,date:today(),items:mkItems(who,nd)};render()}
  if(a==='rmset'){const L=draft.items[i].sets;if(L.length>1)L.pop();render();return}
  if(a==='addset'){const l=draft.items[i].sets.at(-1)||{w:0,r:EX[draft.items[i].ex].lo};draft.items[i].sets.push({w:l.w,r:l.r,f:'',done:false});render()}
- if(a==='st'){const x=draft.items[i].sets[+b.dataset.j];x[b.dataset.k]=Math.max(0,Math.round(((+x[b.dataset.k]||0)+(+b.dataset.d))*10)/10);render()}
+ if(a==='st'){const it=draft.items[i],j=+b.dataset.j,x=it.sets[j],k=b.dataset.k,v=Math.max(0,Math.round(((+x[k]||0)+(+b.dataset.d))*10)/10);if(k==='w')setKg(it,j,v);else x[k]=v;render()}
  if(a==='restm'){restEnd-=15000;restTick();return}
  if(a==='restp'){restEnd+=15000;if(!restIv)startRest(Math.ceil((restEnd-Date.now())/1000));restTick();return}
  if(a==='restskip'){clearInterval(restIv);restIv=null;const el=$('#timer');if(el)el.hidden=true;return}
- if(a==='done'){const it=draft.items[i],x=it.sets[+b.dataset.j];x.auto=false;markSet(it,x);{const pi=it.ss?draft.items.findIndex(y=>y.ex===it.ss):-1;const first=pi>i;startRest(first?15:(dose(who,it.ex).rest||60))}const nx=draft.items[i].sets[+b.dataset.j+1];if(nx&&!nx.done){nx.w=x.w;}render()}
+ if(a==='done'){const it=draft.items[i],x=it.sets[+b.dataset.j];x.auto=false;markSet(it,x);{const pi=it.ss?draft.items.findIndex(y=>y.ex===it.ss):-1;const first=pi>i;startRest(first?15:(dose(who,it.ex).rest||60))}const nx=draft.items[i].sets[+b.dataset.j+1];if(nx&&!nx.done&&!nx.own){nx.w=x.w;}render()}
  if(a==='undo'){Object.assign(draft.items[i].sets[+b.dataset.j],{done:false,auto:false,pr:false});render()}
  if(a==='feel'){draft.items[i].sets[+b.dataset.j].f=b.dataset.f;render()}
  if(a==='sspair'){const it=draft.items[i],U={...(prof(who).ssu||{})};if(it.ss&&EX[it.ss]){const o=draft.items.find(y=>y.ex===it.ss);U[it.ex]='-';U[it.ss]='-';if(o)o.ss='';it.ss='';toast('Superserie quitada')}else{const nx=draft.items[i+1];if(!nx)return;U[it.ex]=nx.ex;U[nx.ex]=it.ex;it.ss=nx.ex;nx.ss=it.ex;toast('Superserie: '+EX[it.ex].n+' + '+EX[nx.ex].n+'. La app la recuerda.')}saveProfPatch({ssu:U});render();return}
@@ -762,7 +764,7 @@ document.addEventListener('change',ev=>{
  if(t.id==='chartex'){chartEx=t.value;drawCharts()}
  if(t.dataset.k==='pain'&&draft){draft.items[+t.dataset.i].pain=t.checked}
  if(t.classList&&t.classList.contains('wa')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0),it=draft.items[+t.dataset.i];if(v>0&&it){pesoTodas(it,v);setTimeout(render,250)}return}
- if(t.classList&&t.classList.contains('wv')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0);const it=draft.items[+t.dataset.i];it.sets[+t.dataset.j].w=v;it.sets.slice(+t.dataset.j+1).forEach(y=>{if(!y.done)y.w=v});render()}
+ if(t.classList&&t.classList.contains('wv')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0);const it=draft.items[+t.dataset.i];setKg(it,+t.dataset.j,v);render()}
  if(t.dataset.tech){const p=prof(who);saveProfPatch({tech:{...(p.tech||{}),[t.dataset.tech]:t.checked}})}
 });
 ro=new ResizeObserver(()=>{if(tab==='prog')drawCharts()});ro.observe(document.body);
