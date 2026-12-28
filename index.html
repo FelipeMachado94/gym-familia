@@ -176,7 +176,7 @@ html.snapy{scroll-snap-type:y mandatory}html.snapy .band{scroll-snap-align:start
 .overview h3+.ovr{border-top:0}
 html.focusing,html.focusing body{overflow:hidden}html.focusing nav,html.focusing .band{display:none}
 html.focusing .timer{z-index:40;bottom:calc(16px + env(safe-area-inset-bottom))}
-html.focusing.exdone .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top))}
+html.focusing.inex .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top))}
 .focus{position:fixed;inset:0;z-index:30;background:var(--bg)}
 .fbar{position:absolute;top:0;left:0;right:0;z-index:2;padding:max(10px,env(safe-area-inset-top)) max(4vw,16px) 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .fbar .dots{margin:8px 0 10px}
@@ -184,8 +184,11 @@ html.focusing.exdone .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top
 .vpager::-webkit-scrollbar{display:none}
 .vpage{min-height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:calc(96px + env(safe-area-inset-top)) max(4vw,16px) calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
 .vpage>.wrap{width:100%}
-.gnav.stick{position:sticky;bottom:0;z-index:1;margin:4px calc(-1*max(4vw,16px)) calc(-28px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
-.focus .fig img{max-height:26svh}
+.gnav.stick{position:sticky;bottom:0;z-index:1;margin:4px calc(-1*max(4vw,16px)) calc(-28px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) max(14px,calc(4px + env(safe-area-inset-bottom)));background:var(--bg);border-top:1px solid var(--line)}
+.gnav.stick{grid-template-columns:54px 1fr 1fr}.gnav.stick button{padding-left:8px;padding-right:8px}
+.focus .fig img,.focus .fig .svgpic{max-height:clamp(120px,calc(100svh - 770px),26svh)}
+.focus .chgrow{gap:6px}.focus .chgrow .ghostbtn{font-size:13px;padding:4px 10px}
+.focus .exhead{margin-top:10px}.focus .exfoot{padding-bottom:10px}
 .focus .why{display:none}
 .scrim{position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.4)}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:78%;overflow-y:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
