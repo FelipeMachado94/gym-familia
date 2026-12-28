@@ -33,3 +33,11 @@ export async function save(userId, key, obj) {
     .upsert({ user_id: userId, key, kind: obj.type, data: obj, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
   if (error) throw error;
 }
+// Borra una fila propia y comprueba que ya no esté: sin permiso de borrado, Supabase no devuelve error.
+export async function remove(userId, key) {
+  const { error } = await sb.from('entries').delete().eq('user_id', userId).eq('key', key);
+  if (error) throw error;
+  const { data, error: e2 } = await sb.from('entries').select('key').eq('user_id', userId).eq('key', key);
+  if (e2) throw e2;
+  if (data.length) throw new Error('La fila sigue ahí');
+}

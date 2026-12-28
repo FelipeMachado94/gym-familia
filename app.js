@@ -1,5 +1,5 @@
 import { USER_DOMAIN } from './config.js';
-import { currentSession, sendLink, signOut, loadAll, save, onAuth, authSettings, googleIn, passIn, passUp, setPass } from './store.js';
+import { currentSession, sendLink, signOut, loadAll, save, remove, onAuth, authSettings, googleIn, passIn, passUp, setPass } from './store.js?v=2'; // Subir v al cambiar lo que exporta store.js: si no, un store.js viejo en caché deja la app en blanco.
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -324,7 +324,11 @@ function mergeCex(){for(const p of Object.values(S.profiles))Object.assign(EX,p.
 
 // ---- guardar (Supabase) ----
 let uid=null;
-async function put(key,obj){
+// busy: guardados pendientes. Borrar los espera, para que un guardado tardío no reviva la sesión.
+let busy=Promise.resolve();
+function put(id,obj){const p=putNow(id,obj);busy=Promise.allSettled([busy,p]);return p}
+const del=key=>remove(uid,key);
+async function putNow(key,obj){
  try{await save(uid,key,obj);$('#savestate').textContent='Guardado'}
  catch(e){$('#savestate').textContent='No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'}
 }
@@ -395,7 +399,7 @@ function alerts(p){
 function nextDay(pid){const D=routine(pid).days;const s=S.sessions.filter(x=>x.pid===pid).sort((a,b)=>b.ts-a.ts)[0];const i=s?D.findIndex(d=>d.key===s.day):-1;return (D[(i+1)%D.length]||D[0]||{key:'A'}).key}
 function weekMin(pid){const t=today();return S.aer.filter(a=>a.pid===pid&&daysBetween(a.date,t)<7&&daysBetween(a.date,t)>=0).reduce((s,a)=>s+(+a.min||0),0)}
 function weekSessions(pid){const t=today();return S.sessions.filter(a=>a.pid===pid&&daysBetween(a.date,t)<7&&daysBetween(a.date,t)>=0).length}
-function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.innerHTML=`<span aria-hidden="true">✓</span>${esc(t)}`;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('on'),2600)}
+function toast(t){let el=document.getElementById('toast');if(!t){if(el)el.classList.remove('on');return}if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.innerHTML=`<span aria-hidden="true">✓</span>${esc(t)}`;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('on'),2600)}
 let flash='',editDay=null,addGrp='Pecho';
 const GRPS=['Pecho','Espalda','Hombro','Bíceps','Tríceps','Pierna','Glúteo','Abdomen','Otros'];let swapX=null,altOpen=null;
 function grpOf(x){const e=EX[x]||{},pt=e.pat;if(e.g)return e.g;if(x==='hombro'||pt==='Hombro')return 'Hombro';if(pt==='Empuje')return 'Pecho';if(pt==='Tracción')return 'Espalda';if(pt==='Glúteo'||x==='puente')return 'Glúteo';if(LOWER.includes(pt))return 'Pierna';if(pt==='Brazo'||pt==='Antebrazo')return 'Brazos';if(pt==='Core')return 'Abdomen';return 'Otros'}
@@ -437,7 +441,29 @@ function reopen(ts){
  S.sessions=S.sessions.filter(x=>x!==s);const o={...s,open:true};S.reop.push(o);put('s_'+ts,o);
  draft=reopDraft(o);lastSum=null;tab='hoy';render();window.scrollTo(0,0);toast('Sesión reabierta: tus pesos siguen ahí');
 }
-function reopCards(){return S.reop.filter(s=>s.pid===who).map(s=>`<section class="card reop"><div><b>Sesión reabierta: ${esc(dayOf(who,s.day).name||s.day)}</b><div class="small">${esc(fmtD(s.date))} · no cuenta como hecha hasta que la guardes de nuevo.</div></div><button class="pri" data-act="reopgo" data-ts="${s.ts}">Continuar</button></section>`).join('')}
+// ---- borrar una sesión (por ejemplo, una prueba) ----
+const nSer=its=>{const n=its.reduce((a,it)=>a+it.sets.length,0);return n===1?'1 serie':n+' series'};
+function askDel(ts){
+ const s=ts?[...S.sessions,...S.reop].find(x=>x.pid===who&&x.ts===ts):null;if(ts?!s:!draft)return;
+ let d=$('#deldlg');if(!d){d=document.createElement('dialog');d.id='deldlg';d.className='deldlg';document.body.appendChild(d)}
+ d.innerHTML=s?`<h2>¿Borrar esta sesión?</h2><p><b>${esc(dayOf(who,s.day).name||s.day)}</b> · ${esc(fmtD(s.date))} · ${nSer(s.items)}</p><p class="small">Se borran sus pesos y deja de contar en tu progreso, tus récords, los pesos sugeridos y la sesión que te toca. No se puede recuperar.</p>`
+  :`<h2>¿Borrar lo que marcaste?</h2><p><b>${esc(dayOf(who,draft.day).name)}</b> · sin guardar</p><p class="small">La sesión vuelve a quedar sin empezar.</p>`;
+ d.insertAdjacentHTML('beforeend',`<p class="small" id="delmsg" role="status" style="color:var(--warn)"></p><button type="button" class="pri big2" data-act="delyes" data-ts="${s?s.ts:''}">Sí, borrar</button><button type="button" class="big2" autofocus data-act="delno">Cancelar</button>`);
+ toast('');d.showModal();
+}
+async function doDel(ts,b){
+ if(ts){
+  const pid=who;b.disabled=true;b.textContent='Borrando…';
+  try{await busy;await del('s_'+ts)}catch(e){b.disabled=false;b.textContent='Sí, borrar';const m=$('#delmsg');if(m)m.textContent='No se pudo borrar. Revisa tu conexión e inténtalo de nuevo.';return}
+  const keep=x=>!(x.pid===pid&&x.ts===ts);S.sessions=S.sessions.filter(keep);S.reop=S.reop.filter(keep);
+  if(lastSum&&lastSum.ts===ts)lastSum=null;
+  // Una sesión abierta sin series marcadas se arma de nuevo, porque sus pesos sugeridos podían venir de la borrada.
+  if(draft&&(draft.from===ts||!hasDone()))draft=null;
+ }else draft=null;
+ if(!draft){clearInterval(restIv);restIv=null;const t=$('#timer');if(t)t.hidden=true}
+ $('#deldlg')?.close();render();window.scrollTo(0,0);toast(ts?'Sesión borrada':'Listo: la sesión quedó sin empezar');
+}
+function reopCards(){return S.reop.filter(s=>s.pid===who).map(s=>`<section class="card reop"><div><b>Sesión reabierta: ${esc(dayOf(who,s.day).name||s.day)}</b><div class="small">${esc(fmtD(s.date))} · no cuenta como hecha hasta que la guardes de nuevo.</div></div><button class="pri" data-act="reopgo" data-ts="${s.ts}">Continuar</button><button class="ghostbtn delbtn" data-act="delsess" data-ts="${s.ts}">Borrar esta sesión</button></section>`).join('')}
 function fitTime(pid,ex){const t=+prof(pid).tmin||0;if(!t)return ex;const bud=t-8-cardMin(t),core=ex.find(x=>EX[x]?.pat==='Core');let used=core?dose(pid,core).sets*2:0;const out=[];
  const pr=ssPairs(pid,ex);for(const x of ex){if(x===core)continue;const c=dose(pid,x).sets*2.5*(pr[x]?0.6:1);if(used+c>bud&&out.length>=2)break;out.push(x);used+=c}
  if(core)out.push(core);return out}
@@ -464,7 +490,7 @@ function vHoy(){
  <div class="sumstats">${L.mins?`<div><b>${L.mins}</b><span>min</span></div>`:''}<div><b>${L.nsets}</b><span>series</span></div>${L.vol?`<div><b>${L.vol.toLocaleString('es-CO')}</b><span>kg movidos</span></div>`:''}</div>
  <div class="sumstreak"><b>${L.streak}</b><span>${L.streak===1?'semana entrenando':'semanas seguidas entrenando'}</span><em>Esta semana: ${L.week} de ${L.tgt}</em></div>
  ${L.upN&&L.upN.length?`<div class="sumup"><h3>↑ La próxima vez sube el peso</h3>${L.upN.map(t=>`<div>${esc(t)}</div>`).join('')}<div class="small">Completaste todas las repeticiones; la app ya te sugiere el peso nuevo.</div></div>`:''}${L.prs.length?`<div class="sumpr"><h3>★ ${L.prs.length===1?'Nuevo récord':L.prs.length+' récords nuevos'}</h3>${L.prs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`:''}
- <button class="pri big2" data-act="sumclose">Listo</button><button class="ghostbtn" style="width:100%;margin-top:8px" data-act="reopen" data-ts="${L.ts}">¿La finalizaste sin querer? Reabrir</button></section></div>`}
+ <button class="pri big2" data-act="sumclose">Listo</button><button class="ghostbtn" style="width:100%;margin-top:8px" data-act="reopen" data-ts="${L.ts}">¿La finalizaste sin querer? Reabrir</button><button class="ghostbtn delbtn" style="width:100%;margin-top:8px" data-act="delsess" data-ts="${L.ts}">Fue una prueba: borrarla</button></section></div>`}
  const nd=RT.days.length,wdl=(d,i)=>d.wd!==undefined?esc(wdName(d.wd,true).replace(/^./,c=>c.toUpperCase())):'Sesión '+(i+1);
  const tm=+p.tmin||0,info=RT.days.map((d,i)=>{const all=d.ex.filter(x=>EX[x]&&allowed(who,x)),ex=fitTime(who,all);return{d,i,ex,all,mins:sessMin(who,ex),done:S.sessions.filter(s=>s.pid===who&&s.day===d.key&&s.date===today()).sort((a,b)=>b.ts-a.ts)[0],prog:draft&&draft.pid===who&&draft.day===d.key&&draft.items.some(it=>it.sets.some(x=>x.done)||it.comp),rw:restWarn(who,d.key)}});
  h=`<div class="sblock intro" id="snapy">${h}<section class="card overview" style="margin-top:14px"><h3>Tus ${nd} sesiones</h3>${p.custom?'<p class="small">Rutina armada por ti. <button class="linkbtn" data-act="esug">Volver a la sugerida</button></p>':'<p class="small">Sugerida para ti según tu perfil y los estudios. <button class="linkbtn" data-act="ebuild">Armar la mía desde cero</button></p>'}${wdList(p).length>nd?`<p class="small">Marcaste ${wdList(p).length} días: ${nd} de fuerza y ${wdList(p).length-nd===1?'el otro':'los otros'} para cardio o descanso${(p.inj.hombro||p.inj.lumbar||(+p.age||0)>=65)?`, porque ${p.inj.lumbar?'marcaste espalda baja':p.inj.hombro?'marcaste el hombro':'tienes 65 años o más'}. Con una lesión el plan llega hasta 4 días de fuerza; si ya no te molesta, desmárcala en Perfil`:''}.</p>`:''}${info.map(o=>`<button class="ovr" data-act="jump" data-k="${o.i}"><span class="pill${o.d.key===nk?' acc':''}">${wdl(o.d,o.i)}</span><span><b>${esc(o.d.name)}</b><span class="small"> · ${o.ex.length} ejercicios</span></span><span aria-hidden="true">${o.done?'✓':'›'}</span></button>`).join('')}</section>${p.custom?vEval(who):''}<p class="hint">Baja para ver cada sesión</p></div>`;
@@ -472,7 +498,7 @@ function vHoy(){
  <div class="tchips" role="group" aria-label="Tiempo que tienes"><span class="small">Tiempo:</span>${TOPT.map(([v,t])=>`<button data-act="tmin" data-v="${v}" aria-pressed="${tm===v}">${t}</button>`).join('')}</div>
  ${editDay===o.d.key?`<div class="elist"><label class="small">Nombre del día<input data-edn="${o.i}" value="${esc(o.d.name)}"></label>${o.all.length?'':'<p class="small">Toca ejercicios abajo para sumarlos a este día.</p>'}${o.all.map((x,xi)=>`<div class="erow">${thumb(x)?`<img alt="" src="${thumb(x)}">`:'<span class="ph"></span>'}<span>${esc(EX[x].n)}</span><button class="mv" data-act="emv" data-day="${esc(o.d.key)}" data-x="${esc(x)}" data-d="-1" aria-label="Subir" ${xi?'':'disabled'}>↑</button><button class="mv" data-act="emv" data-day="${esc(o.d.key)}" data-x="${esc(x)}" data-d="1" aria-label="Bajar" ${xi<o.all.length-1?'':'disabled'}>↓</button><button class="mv${swapX&&swapX.x===x&&swapX.day===o.d.key?' on':''}" data-act="eswp" data-day="${esc(o.d.key)}" data-x="${esc(x)}" aria-label="Cambiar ${esc(EX[x].n)} por otro">⇄</button><button class="mv" data-act="erm" data-day="${esc(o.d.key)}" data-x="${esc(x)}" aria-label="Quitar ${esc(EX[x].n)}">✕</button></div>`).join('')}
  ${swapX&&swapX.day===o.d.key&&EX[swapX.x]?`<p class="swapnote">Toca abajo el ejercicio que reemplaza a <b>${esc(EX[swapX.x].n)}</b>. <button class="ghostbtn sm" data-act="eswp" data-day="${esc(o.d.key)}" data-x="${esc(swapX.x)}">Cancelar</button></p>`:''}<div class="gchips" role="group" aria-label="Grupo">${GRPS.map(g=>`<button data-act="egrp" data-g="${g}" aria-pressed="${addGrp===g}">${g}</button>`).join('')}</div><div class="egrid">${Object.keys(EX).filter(k=>!EX[k].cardio&&pickGrp(k)===addGrp&&allowed(who,k)&&!(p.place==='Casa'&&CASA.test(EX[k].eq||''))).sort(byPor).map((k,ix,A)=>{const on=o.d.ex.includes(k);return (ix&&porOf(A[ix-1])===porOf(k)?'':`<h4 class="eph">${esc(porOf(k)||'Varios')}</h4>`)+`<button class="etile" data-act="etap" data-day="${esc(o.d.key)}" data-x="${k}" aria-pressed="${on}">${pair(k)}<span>${esc(EX[k].n)}</span><small class="eeq">${esc(EX[k].eq||'')}</small>${EX[k].rec?'<small class="rec">Recomendado</small>':''}${on?'<b class="okmark">✓</b>':''}</button>`}).join('')}</div></div>`
- :`<ul class="exl">${o.ex.slice(0,8).map(x=>`<li>${thumb(x)?`<img alt="" loading="lazy" src="${thumb(x)}">`:'<span class="ph"></span>'}<span>${esc(EX[x].n)}</span></li>`).join('')}${o.ex.length>8?`<li class="more">y ${o.ex.length-8} más</li>`:''}${o.all.length>o.ex.length?`<li class="more">Con este tiempo quedan fuera ${o.all.length-o.ex.length} ejercicios del final.</li>`:''}${Object.keys(ssPairs(who,o.ex)).length?`<li class="more">Con poco tiempo, ${Object.keys(ssPairs(who,o.ex)).length/2} pares van en superserie para ahorrar minutos.</li>`:''}</ul>`}${o.rw?`<p class="m warnline">${o.rw.when} trabajaste ${esc(o.rw.what)}; mejor otra sesión hoy.</p>`:''}<div class="grow"></div><button class="pri big2" data-act="open" data-day="${esc(o.d.key)}">${o.prog?'Continuar sesión':'Empezar esta sesión'}</button>${o.done?`<button class="ghostbtn" style="margin-top:8px" data-act="reopen" data-ts="${o.done.ts}">Reabrir la sesión de hoy</button>`:''}${o.i<nd-1?'<p class="hint">Baja para ver la siguiente</p>':''}</section></div>`).join('');
+ :`<ul class="exl">${o.ex.slice(0,8).map(x=>`<li>${thumb(x)?`<img alt="" loading="lazy" src="${thumb(x)}">`:'<span class="ph"></span>'}<span>${esc(EX[x].n)}</span></li>`).join('')}${o.ex.length>8?`<li class="more">y ${o.ex.length-8} más</li>`:''}${o.all.length>o.ex.length?`<li class="more">Con este tiempo quedan fuera ${o.all.length-o.ex.length} ejercicios del final.</li>`:''}${Object.keys(ssPairs(who,o.ex)).length?`<li class="more">Con poco tiempo, ${Object.keys(ssPairs(who,o.ex)).length/2} pares van en superserie para ahorrar minutos.</li>`:''}</ul>`}${o.rw?`<p class="m warnline">${o.rw.when} trabajaste ${esc(o.rw.what)}; mejor otra sesión hoy.</p>`:''}<div class="grow"></div><button class="pri big2" data-act="open" data-day="${esc(o.d.key)}">${o.prog?'Continuar sesión':'Empezar esta sesión'}</button>${o.done?`<button class="ghostbtn" style="margin-top:8px" data-act="reopen" data-ts="${o.done.ts}">Reabrir la sesión de hoy</button><button class="ghostbtn delbtn" style="margin-top:8px" data-act="delsess" data-ts="${o.done.ts}">Borrar la sesión de hoy</button>`:''}${o.prog?`<button class="ghostbtn delbtn" style="margin-top:8px" data-act="delsess" data-ts="${draft.from||''}">${draft.from?'Borrar esta sesión':'Borrar lo marcado'}</button>`:''}${o.i<nd-1?'<p class="hint">Baja para ver la siguiente</p>':''}</section></div>`).join('');
  h+=`<div class="sblock last"><div class="stats"><div class="card stat"><div class="meta">Sesiones esta semana</div><div class="big">${ws}<span class="meta"> / ${tgt}</span></div><div class="bar"><i style="width:${Math.min(100,ws/tgt*100)}%"></i></div></div>
  <div class="card stat"><div class="meta">Cardio, últimos 7 días</div><div class="big">${wm}<span class="meta"> / 150 min</span></div><div class="bar"><i style="width:${Math.min(100,wm/1.5)}%"></i></div></div></div><details class="card tip"><summary>Cardio recomendado</summary><p class="small">${esc(RT.cardio.txt)}</p></details>${aerForm()}</div>`;
  return h;
@@ -491,7 +517,7 @@ function vSession(p){
  <section class="card" style="margin-top:14px">${done.map((d,i)=>`<div class="irow" style="grid-template-columns:30px minmax(0,1fr)"><span class="num${exDone(d.it)?' ok':''}">${exDone(d.it)?'✓':i+1}</span><button class="go" data-act="goto" data-p="${i+1}"><b>${esc(EX[d.it.ex].n)}</b><span class="small"><br>${d.s.length?d.s.map(x=>`${+x.w?esc(+x.w)+' kg × ':''}${esc(x.r)} ${EX[d.it.ex].t?'s':'reps'}`).join(' · '):'Sin series'}${d.it.pain?' · con dolor':''}</span></button></div>`).join('')}</section>
  <details class="card" open><summary>Estiramientos · 5 min</summary><p class="small">Mantén cada uno ${hold} por lado, sin dolor. Sirven para la flexibilidad; no está probado que prevengan lesiones.</p>${stList(who,cooldown(who,ex),hold)}</details>
  <label>Notas de la sesión<textarea id="snote" rows="2" placeholder="Opcional">${esc(draft.note||'')}</textarea></label>
- <div class="gnav"><button data-act="goto" data-p="${n}">‹ Volver</button><button class="pri" data-act="savesession">Guardar sesión</button></div><p id="sessmsg" class="okmsg"></p>`);
+ <div class="gnav"><button data-act="goto" data-p="${n}">‹ Volver</button><button class="pri" data-act="savesession">Guardar sesión</button></div><p id="sessmsg" class="okmsg"></p>${hasDone()||draft.from?`<button class="ghostbtn delbtn" style="width:100%" data-act="delsess" data-ts="${draft.from||''}">${draft.from?'Borrar esta sesión':'Fue una prueba: borrar lo marcado'}</button>`:''}`);
  return `<div class="focus"><div class="vpager" id="pager">${pages.map((x,k)=>`<div class="vpage" data-p="${k}"><div class="wrap">${x}</div></div>`).join('')}</div>${h}</div>`;
 }
 function mkItems(pid,day){return fitTime(pid,(dayOf(pid,day).ex||[]).filter(ex=>EX[ex]).filter(ex=>allowed(pid,ex))).map(ex=>{const s=suggest(pid,ex),e=E(pid,ex),L=lastFor(pid,ex,1)[0];const lw=L?Math.max(...L.it.sets.map(x=>+x.w||0)):null;return{ex,ss:ssPairs(pid,fitTime(pid,(dayOf(pid,day).ex||[]).filter(k=>EX[k]&&allowed(pid,k))))[ex]||'',sets:Array.from({length:dose(pid,ex).sets},(_,j)=>({w:s.w===''?'':+s.w||0,r:L&&lw===(+s.w||0)&&L.it.sets[j]?+L.it.sets[j].r||e.lo:e.lo,f:'',done:false})),pain:false}})}
@@ -556,7 +582,7 @@ function vHist(){
  if(!L.length)return `<h3 style="margin:18px 4px 8px">Sesiones</h3><p class="small" style="margin:0 4px">La primera aparece aquí al guardarla en Hoy.</p>`;
  return `<h3 style="margin:18px 4px 8px">Sesiones</h3><div class="mlist">${L.map(s=>{const sets=s.items.reduce((a,it)=>a+it.sets.filter(x=>x.done||+x.r>0).length,0),vol=Math.round(s.items.reduce((a,it)=>a+it.sets.reduce((b,x)=>b+(+x.w||0)*(+x.r||0),0),0));
   return `<details class="mrow hrow"><summary><div class="mdate"><b>${esc(fmtD(s.date).split(' ')[0])}</b><span>${esc(fmtD(s.date).split(' ').slice(1).join(' '))}</span></div><div><b>${esc(dayOf(who,s.day).name||s.day)}</b><div class="small">${s.items.length} ejercicios · ${sets} series${vol?` · ${vol.toLocaleString('es-CO')} kg movidos`:''}</div></div></summary>
-  <div class="hdet">${s.items.map(it=>`<div class="small"><b>${esc(EX[it.ex]?.n||it.ex)}</b>: ${it.sets.map(x=>`${+x.w?esc(x.w)+' kg × ':''}${esc(x.r)}`).join(', ')}${it.pain?' (dolor)':''}</div>`).join('')}${s.note?`<div class="small">${esc(s.note)}</div>`:''}<button class="ghostbtn" style="margin-top:6px" data-act="reopen" data-ts="${s.ts}">Reabrir esta sesión</button></div></details>`}).join('')}</div>`;
+  <div class="hdet">${s.items.map(it=>`<div class="small"><b>${esc(EX[it.ex]?.n||it.ex)}</b>: ${it.sets.map(x=>`${+x.w?esc(x.w)+' kg × ':''}${esc(x.r)}`).join(', ')}${it.pain?' (dolor)':''}</div>`).join('')}${s.note?`<div class="small">${esc(s.note)}</div>`:''}<button class="ghostbtn" style="margin-top:6px" data-act="reopen" data-ts="${s.ts}">Reabrir esta sesión</button><button class="ghostbtn delbtn" data-act="delsess" data-ts="${s.ts}">Borrar esta sesión</button></div></details>`}).join('')}</div>`;
 }
 function exList(pid){const set=new Set();S.sessions.filter(s=>s.pid===pid).forEach(s=>s.items.forEach(i=>{if(i.sets.some(x=>+x.w>0||+x.r>0))set.add(i.ex)}));return[...set]}
 function vProg(){
@@ -665,6 +691,9 @@ document.addEventListener('click',ev=>{
  if(b.dataset.who){who=b.dataset.who;draft=null;render();window.scrollTo(0,0);return}
  if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0);return}
  const a=b.dataset.act,i=+b.dataset.i;
+ if(a==='delsess'){askDel(+b.dataset.ts||0);return}
+ if(a==='delno'){$('#deldlg').close();return}
+ if(a==='delyes'){doDel(+b.dataset.ts||0,b);return}
  if(a==='reopen'){reopen(+b.dataset.ts);return}
  if(a==='reopgo'){const s=S.reop.find(x=>x.pid===who&&x.ts===+b.dataset.ts);if(!s)return;if(draft&&draft.from===s.ts)draft.open=true;else if(hasDone()){toast('Primero guarda la sesión que tienes en curso');return}else draft=reopDraft(s);render();window.scrollTo(0,0);return}
  if(a==='open'){const k=b.dataset.day,ro=S.reop.find(s=>s.pid===who&&s.day===k&&s.date===today());if(draft&&draft.pid===who&&draft.day===k){}else if(ro)draft=reopDraft(ro);else draft={pid:who,day:k,date:today(),items:mkItems(who,k)};draft.open=true;draft.g=draft.g&&draft.g.p!==undefined?draft.g:{p:0};if(!draft.from)draft.start=draft.start||Date.now();render();window.scrollTo(0,0);return}
