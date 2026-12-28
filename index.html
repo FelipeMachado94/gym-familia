@@ -198,6 +198,10 @@ html.focusing.inex .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top))
 .focus .fig img,.focus .fig .svgpic{max-height:clamp(120px,calc(100svh - 770px),26svh)}
 .focus .chgrow{gap:6px}.focus .chgrow .ghostbtn{font-size:13px;padding:4px 10px}
 .focus .exhead{margin-top:10px}.focus .exfoot{padding-bottom:10px}
+/* Última página: sin esto, Safari en iPhone vuelve al inicio al soltar el dedo pasado el fondo, porque ahí ya no la cuenta como visible y se ancla en su comienzo. */
+.vpage:last-child{scroll-margin-bottom:100vh}
+.gnav.stick{position:sticky;bottom:0;z-index:1;margin:4px calc(-1*max(4vw,16px)) calc(-28px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.focus .fig img{max-height:26svh}
 .focus .why{display:none}
 .scrim{position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.4)}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:78%;overflow-y:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
