@@ -7,8 +7,9 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const fmtD=s=>pd(s).toLocaleDateString('es-CO',{day:'numeric',month:'short'});
-const th0=k=>IMGS[k]?RAW+IMGS[k]+'/0.jpg':'';
-const thN=(k,n)=>RAW+IMGS[k]+'/'+n+'.jpg';
+const U=(id,n)=>id.startsWith('my_')?'img/'+id+'_'+n+'.jpg':RAW+id+'/'+n+'.jpg';
+const th0=k=>IMGS[k]?U(IMGS[k],0):'';
+const thN=(k,n)=>U(IMGS[k],n);
 const pair=k=>IMGS[k]?`<span class="pair"><img alt="Inicio" loading="lazy" src="${thN(k,0)}"><img alt="Final" loading="lazy" src="${thN(k,1)}"></span>`:(typeof SVGS!=='undefined'&&SVGS[k]?`<span class="pair svg">${SVGS[k].join('')}</span>`:'<span class="pair"><span class="ph"></span></span>');
 const RAW='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const vid=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' técnica correcta');
@@ -192,7 +193,7 @@ function openSt(k){const t=ST[k],d=$('#stdlg');if(!t||!d)return;
  d.showModal();d.scrollTop=0}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){openSt(b.dataset.st);return}
  if(ev.target.id==='stdlg'||ev.target.closest('[data-stclose]'))$('#stdlg').close()});
-const stImg=(id,n=0)=>RAW+id+'/'+n+'.jpg';
+const stImg=(id,n=0)=>U(id,n);
 // ---- Perfiles: precargas de ejemplo. Cada persona puede cambiar todo en Perfil ----
 const DEF={};
 const BASE={name:'',place:'Gimnasio',goal:'Salud y movilidad',level:'Empezando',days:3,inj:{}};
@@ -523,7 +524,7 @@ function vHoy(){
  const blocked=LBS(p)&&(p.flags||[]).some(Boolean);
  if(blocked)return h+`<section class="card"><p>La rutina está pausada hasta que el médico revise las señales marcadas en el perfil.</p></section>`+aerForm();
  if(draft&&draft.pid===who&&draft.open)return h+vSession(p);
- const RT=routine(who),tgt=RT.days.length||+p.days||3,nk=nextDay(who),wm=weekMin(who),ws=weekSessions(who),thumb=k=>IMGS[k]?RAW+IMGS[k]+'/0.jpg':'';
+ const RT=routine(who),tgt=RT.days.length||+p.days||3,nk=nextDay(who),wm=weekMin(who),ws=weekSessions(who),thumb=k=>IMGS[k]?U(IMGS[k],0):'';
  h+=`<section class="hero"><div class="herotxt"><div class="herodate">${esc((d=>d[0].toUpperCase()+d.slice(1))(new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})))}</div><h2>Elige tu sesión</h2><div class="herometa">Te toca: Sesión ${RT.days.findIndex(d=>d.key===nk)+1} · ${esc(dayOf(who,nk).name)}</div></div>
  <svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${ws} de ${tgt} sesiones esta semana"><circle cx="40" cy="40" r="33" stroke="rgba(255,255,255,.18)" stroke-width="8" fill="none"/>${ws>0?`<circle cx="40" cy="40" r="33" stroke="var(--acc)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(207.3*Math.min(1,ws/tgt)).toFixed(1)} 207.3" transform="rotate(-90 40 40)"/>`:''}<text x="40" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${ws}/${tgt}</text><text x="40" y="55" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.7)">semana</text></svg></section>`;
  h+=reopCards();
@@ -853,7 +854,10 @@ const SVGS={
 };
 const IMGNOTE={zancadadeficit:'La foto muestra la zancada hacia atrás desde el piso; tú hazla parado sobre un step, así la rodilla de atrás baja más.',prensahoriz:'La foto muestra la prensa inclinada; en la horizontal empujas hacia adelante, sentado o recostado.',curlmaqsent:'La foto muestra el curl inclinado con mancuernas; en la máquina el movimiento es igual, con el respaldo menos inclinado y jalando los mangos.',extlumbarmaq:'La foto muestra la hiperextensión en banco; en la máquina haces el mismo movimiento, sentado y empujando el cojín hacia atrás.',jalonlat1:'La foto muestra el jalón a una mano sentado; tú hazlo de pie y de lado a la polea, bajando el codo por el costado.',pajaropolea1:'La foto muestra la versión a dos brazos; tú hazlo con un brazo, de lado a la polea puesta a la altura del mentón, abriendo hacia atrás en diagonal.',rotext:'Hazlo con una banda suave y el codo pegado al cuerpo.',bulgara:'En la búlgara el pie de atrás va sobre un banco.',silla:'La imagen muestra una sentadilla con apoyo; tú bájate hasta rozar una silla y vuelve a pararte.',extension:'En la imagen los brazos van arriba; con hombro lesionado, déjalos a los lados.',talones:'Puedes hacerlo sin el escalón.'};
 const imgFor=k=>IMGS[k]||'';
-function pics(k){const S2=(k,n)=>RAW+IMGS[k]+'/'+n+'.jpg';
+// Fotos propias (ilustraciones subidas por Felipe) en img/my_*
+Object.assign(IMGS,{escapulas:'my_escapulas',pared:'my_pared',zancadadeficit:'my_zancadadeficit'});delete SVGS.escapulas;delete SVGS.pared;delete IMGNOTE.zancadadeficit;
+ST.c_escap.img='my_escapulas';ST.c_menton.img='my_menton';ST.c_antebrazo.img='my_antebrazo';ST.calorc.img='Trail_Running_Walking';
+function pics(k){const S2=(k,n)=>U(IMGS[k],n);
  if(SVGS[k])return `<div class="fig">${SVGS[k].map((x,n)=>`<div class="svgpic${n?'':' on'}" role="img" aria-label="${n?'Final':'Inicio'} de ${esc(EX[k].n)}">${x}</div>`).join('')}<div class="figtabs"><button data-act="fig" data-n="0" aria-pressed="true">Inicio</button><button data-act="fig" data-n="1" aria-pressed="false">Final</button></div></div>`;
  if(!IMGS[k])return '';
  return `<div class="fig"><img class="on" data-act="zoom" data-x="${k}" alt="Posición inicial de ${esc(EX[k].n)}" loading="lazy" src="${S2(k,0)}"><img data-act="zoom" data-x="${k}" alt="Posición final de ${esc(EX[k].n)}" loading="lazy" src="${S2(k,1)}"><span class="zhint" aria-hidden="true">⤢</span><div class="figtabs"><button data-act="fig" data-n="0" aria-pressed="true">Inicio</button><button data-act="fig" data-n="1" aria-pressed="false">Final</button></div></div>${IMGNOTE[k]?`<p class="small">${IMGNOTE[k]}</p>`:''}`}
