@@ -71,8 +71,13 @@ ul.hist li{border-bottom:1px solid var(--line);padding:12px 0}
 .pic{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#fff;display:block}
 .svgpic{padding:6px;aspect-ratio:4/3;border-radius:16px;background:#fff}.svgpic svg{width:100%;height:100%;display:block}
 .daychips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}.daychips button{flex:none;border-radius:999px;background:var(--surface);min-height:40px}.daychips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.stl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.stl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;width:100%;text-align:start;font-weight:400}
+.stl .small{display:block}.stl .more{display:block;margin-top:2px;font-size:13px;font-weight:700;color:var(--acc)}
 .stl img,.stl .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:#fff}.stl .ph{background:var(--surface2)}
+.stdlg{width:min(94vw,560px);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:22px;padding:0 16px 18px;background:var(--surface);color:var(--ink)}
+.stdlg::backdrop{background:rgba(0,0,0,.6)}
+.stdlg img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#fff;border-radius:14px;margin-bottom:10px}
+.sthead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;background:var(--surface)}.sthead h2{margin:0}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:700}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:'+';font-size:22px;color:var(--soft)}details[open]>summary::after{content:'−'}
@@ -157,6 +162,8 @@ details>summary::after{content:'+';font-size:22px;color:var(--soft)}details[open
 .idx h3{margin-bottom:2px}
 .irow{display:grid;grid-template-columns:30px minmax(0,1fr) 42px 42px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .irow .go{background:none;border:0;text-align:start;padding:6px 4px;min-height:44px;font-weight:600}
+.irow .lchg{grid-column:2;justify-self:start;min-height:40px;margin:-4px 0 4px 4px}.irow .lalt{grid-column:1/-1}
+.sheet.idx{padding-top:0;margin-bottom:0;max-height:88%;padding-bottom:calc(88px + env(safe-area-inset-bottom))}.ihead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 10px;background:var(--surface)}.ihead .pri{min-height:44px;padding:6px 18px}
 .irow .mv{min-height:42px;padding:0;border-radius:12px}.irow .mv:disabled{opacity:.3}
 .num.ok{background:var(--ok);color:#fff}
 html.snapy{scroll-snap-type:y mandatory}html.snapy .band{scroll-snap-align:start}
@@ -176,6 +183,7 @@ html.snapy{scroll-snap-type:y mandatory}html.snapy .band{scroll-snap-align:start
 .overview h3+.ovr{border-top:0}
 html.focusing,html.focusing body{overflow:hidden}html.focusing nav,html.focusing .band{display:none}
 html.focusing .timer{z-index:40;bottom:calc(16px + env(safe-area-inset-bottom))}
+html.focusing.inex .timer{bottom:auto;top:calc(104px + env(safe-area-inset-top))}
 .focus{position:fixed;inset:0;z-index:30;background:var(--bg)}
 .fbar{position:absolute;top:0;left:0;right:0;z-index:2;padding:max(10px,env(safe-area-inset-top)) max(4vw,16px) 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .fbar .dots{margin:8px 0 10px}
@@ -183,7 +191,15 @@ html.focusing .timer{z-index:40;bottom:calc(16px + env(safe-area-inset-bottom))}
 .vpager::-webkit-scrollbar{display:none}
 .vpage{min-height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:calc(96px + env(safe-area-inset-top)) max(4vw,16px) calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
 .vpage>.wrap{width:100%}
-.focus .fig img{max-height:26svh}
+.gnav.stick{position:sticky;bottom:0;z-index:1;margin:4px calc(-1*max(4vw,16px)) calc(-28px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) max(14px,calc(4px + env(safe-area-inset-bottom)));background:var(--bg);border-top:1px solid var(--line)}
+.vpage>.wrap:has(>.stick){flex:1;display:flex;flex-direction:column}.gnav.stick{margin-top:auto}
+.sug.falta{grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;align-items:center;border-color:var(--acc)}.sug.falta label{margin:0;font-weight:400;font-size:14px}.sug.falta input{margin:0;min-height:44px;font-size:17px;text-align:center}.sug.falta button{min-height:44px;padding:6px 12px}
+.gnav.stick{grid-template-columns:54px 1fr 1fr}.gnav.stick button{padding-left:8px;padding-right:8px}
+.focus .fig img,.focus .fig .svgpic{max-height:clamp(120px,calc(100svh - 770px),26svh)}
+.focus .chgrow{gap:6px}.focus .chgrow .ghostbtn{font-size:13px;padding:4px 10px}
+.focus .exhead{margin-top:10px}.focus .exfoot{padding-bottom:10px}
+/* Última página: sin esto, Safari en iPhone vuelve al inicio al soltar el dedo pasado el fondo, porque ahí ya no la cuenta como visible y se ancla en su comienzo. */
+.vpage:last-child{scroll-margin-bottom:100vh}
 .focus .why{display:none}
 .scrim{position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.4)}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:78%;overflow-y:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
@@ -283,6 +299,27 @@ html.snapy{scroll-snap-type:y proximity}
 .etile .pair img{height:84px}
 .alti{grid-template-columns:132px minmax(0,1fr)}
 .alti .pair img{height:52px;width:100%}
+/* Series en celular: el peso y las repeticiones no caben junto a − y + con su unidad */
+.step input.wv{width:3.2em;flex:none}
+.mdate b,.mdate span{white-space:nowrap}
+@media(max-width:480px){.srow .step small{display:none}}
+@media(max-width:385px){
+.shead{display:none}
+.srow .step small{display:inline}
+.srow:not(.done){grid-template-columns:28px minmax(0,1fr) 48px}
+.srow:not(.done)>.num,.srow>.ck{grid-row:1/3}
+.srow:not(.done)>.step{grid-column:2;grid-template-columns:44px minmax(0,1fr) 44px}
+.srow>.ck{grid-column:3;width:48px;height:100%}
+.srow.done{grid-template-columns:30px minmax(0,1fr)}
+.srow.done .feel{grid-column:2}
+}
+@media(max-width:310px){.srow:not(.done)>.step{grid-template-columns:34px minmax(0,1fr) 34px}.srow .step small{display:none}}
+.delbtn{color:var(--acc)}
+.deldlg{width:min(92vw,420px);border:0;border-radius:24px;padding:22px 20px;background:var(--surface);color:var(--ink)}
+.deldlg::backdrop{background:rgba(0,0,0,.6)}
+.deldlg h2{margin:0 0 8px}.deldlg p{margin:0 0 14px}.deldlg .big2+.big2{margin-top:8px}
+.reop{display:grid;gap:10px;margin-top:14px;border-color:var(--acc)}
+
 .fig{position:relative}
 .fig img[data-act=zoom]{cursor:zoom-in}
 .zhint{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:18px;pointer-events:none}
@@ -295,7 +332,6 @@ html.snapy{scroll-snap-type:y proximity}
 .zimgs figcaption{font-size:14px;font-weight:700;margin-top:4px;opacity:.85}
 .zfoot{text-align:center;font-size:13px;opacity:.7;margin:8px 0 0}
 @media (min-width:760px){.zimgs{grid-template-columns:1fr 1fr}.zimgs img{max-height:70vh}}
-
 </style>
 </head>
 <body>
@@ -306,6 +342,7 @@ html.snapy{scroll-snap-type:y proximity}
 </div></header>
 <nav id="tabs" aria-label="Secciones"></nav>
 <div id="timer" class="timer" hidden aria-live="polite"></div>
+<dialog id="stdlg" class="stdlg" aria-labelledby="sttit"></dialog>
 <main><div class="wrap" id="view"></div></main>
 
 <script type="module" src="app.js"></script>
