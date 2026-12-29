@@ -238,7 +238,7 @@ function dose(pid,ex){const p=prof(pid),e=EX[ex]||{},age=+p.age||0,v=lvl(p),I=p.
  else{lo=10;hi=15}
  const ramp=risk?6:3,strR=lo<8&&main;let sets=3;
  if(w>=ramp&&v>=1&&main&&!risk&&!strR&&(nd<=4||(p.split||'grupos')==='grupos'))sets=4;
- const rest=main?(strR?180:120):90;
+ const small=!COMP.includes(e.pat)||e.acc||['abductor','aductor','aperturas'].includes(ex),rest=small?60:strR?120:90; // pequeños 1 min; grandes: fuerza (menos de 8 reps) 2 min, hipertrofia 90 s
  const rir=v===0||risk?'Termina cada serie con 2 o 3 repeticiones de reserva.':main?'Termina cada serie a 1 o 2 repeticiones del fallo.':'Lleva la última serie cerca del fallo, con técnica limpia.';
  return{sets,lo,hi,rest,rir}}
 const E=(pid,ex)=>{const d=dose(pid,ex);return{...EX[ex],lo:d.lo,hi:d.hi}};
@@ -306,7 +306,7 @@ function plan(p){
  if(I.hombro&&shSt(p)==='no')why.push('Hombro: sin ejercicios que lo carguen hasta registrar lo que autorizó el médico o fisioterapeuta; se cambian por versiones seguras.');
  if(I.hombro&&shSt(p)==='limite'){days.filter(isUp).slice(0,2).forEach(x=>x.ex.push('rotext'));why.push('Hombro autorizado con límite: solo ejercicios livianos con el brazo por debajo de la altura del hombro (remos, rotación externa con banda, brazos). Nada por encima de la cabeza ni fondos. Si duele, se para.')}
  const big=risk?'10 a 15':fz?(v>=1&&age<50?'4 a 6 (las 2 primeras semanas, 6 a 8)':'6 a 8'):'8 a 12';
- why.push(`Series y repeticiones según tu edad, meta y experiencia: ejercicios grandes de ${big} repeticiones con ${fz&&!risk?'3':'2'} minutos de descanso, y los más pequeños de 10 a 15 con 90 segundos.`);
+ why.push(`Series y repeticiones según tu edad, meta y experiencia: ejercicios grandes de ${big} repeticiones con ${fz&&!risk?'2 minutos':'90 segundos'} de descanso, y los más pequeños de 10 a 15 con 1 minuto. Si necesitas más, toca +15 en el descanso.`);
  why.push(risk||v===0?'Siempre 3 series por ejercicio, dejando 2 o 3 repeticiones de reserva; las primeras semanas, con poco peso para aprender la técnica.':`Siempre 3 series por ejercicio${fz?'':', y 4 en los ejercicios grandes tras las primeras 3 semanas'}, terminando a 1 o 2 repeticiones del fallo.`);
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
  if(gym)why.push('Se eligen versiones con más evidencia para crecer: curl femoral sentado, tríceps con el brazo arriba y ejercicios con buen estiramiento del músculo.');
