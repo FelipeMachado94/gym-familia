@@ -311,7 +311,7 @@ function plan(p){
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
  if(gym)why.push('Se eligen versiones con más evidencia para crecer: curl femoral sentado, tríceps con el brazo arriba y ejercicios con buen estiramiento del músculo.');
  days.forEach(x=>{x.ex=fixL(p,x.ex);if(casa)x.ex=x.ex.filter(k=>!/Máquina|Polea|Barra fija/.test(EX[k]?.eq||''));if(!x.ex.some(k=>EX[k]?.pat==='Core'))x.ex.push(casa?'crunch':'plancha')});
- why.push('Cada sesión lleva al menos un ejercicio de abdomen. Con 3 series por ejercicio, una sesión dura de 1 hora a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media. Si eliges menos tiempo, se quitan ejercicios del final, nunca series.');
+ why.push('Cada sesión lleva al menos un ejercicio de abdomen. Con 3 series por ejercicio, una sesión dura de 55 minutos a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media. Si eliges menos tiempo, se quitan ejercicios del final, nunca series.');
  schedule(p,days);
  return{days,why,cardio:cardioPlan(p)};
 }
@@ -507,11 +507,14 @@ async function doDel(ts,b){
  $('#deldlg')?.close();render();window.scrollTo(0,0);toast(ts?'Sesión borrada':'Listo: la sesión quedó sin empezar');
 }
 function reopCards(){return S.reop.filter(s=>s.pid===who).map(s=>`<section class="card reop"><div><b>Sesión reabierta: ${esc(dayOf(who,s.day).name||s.day)}</b><div class="small">${esc(fmtD(s.date))} · no cuenta como hecha hasta que la guardes de nuevo.</div></div><button class="pri" data-act="reopgo" data-ts="${s.ts}">Continuar</button><button class="ghostbtn delbtn" data-act="delsess" data-ts="${s.ts}">Borrar esta sesión</button></section>`).join('')}
-function fitTime(pid,ex){const t=+prof(pid).tmin||0;if(!t)return ex;const bud=t-8-cardMin(t),core=ex.find(x=>EX[x]?.pat==='Core');let used=core?dose(pid,core).sets*2:0;const out=[];
- const pr=ssPairs(pid,ex);for(const x of ex){if(x===core)continue;const c=dose(pid,x).sets*2.5*(pr[x]?0.6:1);if(used+c>bud&&out.length>=2)break;out.push(x);used+=c}
+// Minutos de un ejercicio: series (unos 4 s por repetición, el doble si es un lado a la vez), los descansos de dose() entre series y 2 min para cambiar de ejercicio y ajustar el peso.
+const uniEx=x=>{const e=EX[x]||{};return['Pierna a una pierna','Equilibrio'].includes(e.pat)||/a una (mano|pierna)|lateral de pierna|Patada|Plancha lateral|Pallof|Leñador|Pájaro en polea a una|Dead bug|Bird dog/i.test(e.n||'')};
+function exMin(pid,x){const d=dose(pid,x),r=(d.lo+d.hi)/2;return(d.sets*r*(EX[x]?.t?1:4)*(uniEx(x)?2:1)+(d.sets-1)*d.rest+120)/60}
+function fitTime(pid,ex){const t=+prof(pid).tmin||0;if(!t)return ex;const bud=t-8-cardMin(t),core=ex.find(x=>EX[x]?.pat==='Core');let used=core?exMin(pid,core):0;const out=[];
+ const pr=ssPairs(pid,ex);for(const x of ex){if(x===core)continue;const c=exMin(pid,x)*(pr[x]?0.6:1);if(used+c>bud&&out.length>=2)break;out.push(x);used+=c}
  if(core)out.push(core);return out}
 const cardMin=t=>t&&t<=60?10:20;
-const sessMin=(pid,ex)=>{const pr=ssPairs(pid,ex);return Math.round((ex.reduce((a,x)=>a+dose(pid,x).sets*(EX[x]?.pat==='Core'?2:2.5)*(pr[x]?0.6:1),0)+8)/5)*5};
+const sessMin=(pid,ex)=>{const pr=ssPairs(pid,ex);return Math.round((ex.reduce((a,x)=>a+exMin(pid,x)*(pr[x]?0.6:1),0)+8)/5)*5};
 function volWarn(pid){const p=prof(pid);if(!p.custom)return '';const D=routine(pid).days,G={pecho:0,espalda:0,pierna:0};
  D.forEach(d=>d.ex.filter(x=>EX[x]&&allowed(pid,x)).forEach(x=>{const e=EX[x];if(e.pat==='Empuje'&&x!=='hombro')G.pecho+=3;if(e.pat==='Tracción')G.espalda+=3;if(LOWER.includes(e.pat))G.pierna+=3}));
  const low=Object.entries(G).filter(([k,v])=>v<8);if(!low.length)return '';
