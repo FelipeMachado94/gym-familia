@@ -5,7 +5,9 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 export async function currentSession() {
-  const { data } = await sb.auth.getSession();
+  const { data, error } = await sb.auth.getSession();
+  // Sin señal no es lo mismo que sin sesión: la app muestra Reintentar en vez de pedir la contraseña.
+  if (error && error.name === 'AuthRetryableFetchError') throw error;
   return data.session;
 }
 export function sendLink(email) {
