@@ -540,7 +540,7 @@ function askDel(ts){
 function askRm(){
  if(!S.profiles[who])return;const nm=prof(who).name,n=S.sessions.filter(s=>s.pid===who).length;
  const d=delDlg();
- d.innerHTML=`<h2>¿Quitar ${nm?'el perfil de '+esc(nm):'este perfil sin nombre'}?</h2><p>${n?`Tiene <b>${n===1?'1 sesión guardada':n+' sesiones guardadas'}</b>.`:'No tiene sesiones guardadas.'}</p><p class="small">Deja de aparecer en la app, junto con sus sesiones, medidas y progreso. No se puede recuperar desde la app.</p><button type="button" class="pri big2" data-act="rmyes" data-pid="${esc(who)}">Sí, quitar</button><button type="button" class="big2" autofocus data-act="delno">Cancelar</button>`;
+ d.innerHTML=`<h2>¿Eliminar ${nm?'el perfil de '+esc(nm):'este perfil sin nombre'}?</h2><p>${n?`Tiene <b>${n===1?'1 sesión guardada':n+' sesiones guardadas'}</b>.`:'No tiene sesiones guardadas.'}</p><p class="small">Deja de aparecer en la app, junto con sus sesiones, medidas y progreso. No se puede recuperar desde la app.</p><button type="button" class="pri big2" data-act="rmyes" data-pid="${esc(who)}">Sí, eliminar</button><button type="button" class="big2" autofocus data-act="delno">Cancelar</button>`;
  toast('');d.showModal();
 }
 // Al borrar una sesión se va también su cardio, salvo que otra igual del mismo día lo use.
@@ -749,7 +749,7 @@ function vMed(){
 }
 function vPerfil(){
  const p=prof(who),r=routine(who);
- let h=`<h2>Perfil de ${esc(p.name||'esta persona')}</h2><p class="small">Cada persona pone sus datos y la app arma la rutina según edad, meta, lugar y lesiones.</p><section class="card"><div class="grid">
+ let h=`<h2>Perfil de ${esc(p.name||'esta persona')}</h2><p class="small">Cada persona pone sus datos y la app arma la rutina según edad, meta, lugar y lesiones.</p><button class="ghostbtn delbtn" style="margin:0 0 14px" data-act="rmperson">Eliminar este perfil</button><section class="card"><div class="grid">
  <label>Nombre<input id="pname" value="${esc(p.name)}"></label>
  <label>Edad<input id="page" inputmode="numeric" value="${esc(p.age||'')}"></label>
  <label>Peso inicial (kg)<input id="pweight" inputmode="decimal" value="${esc(p.weight||'')}"></label>
@@ -765,7 +765,7 @@ function vPerfil(){
  <label class="chk"><input type="checkbox" id="pcustom" ${p.custom?'checked':''}> Quiero elegir mis propios ejercicios</label>`;
  if(p.inj.hombro)h+=`<h3 style="margin-top:12px">Hombro</h3><label>¿Qué autorizó el médico o fisioterapeuta?<select id="pshst">${[['no','Todavía nada de hombro'],['limite','Hombro con límite (poco y liviano)'],['si','Hombro sin límite']].map(([v,t])=>`<option value="${v}" ${shSt(p)===v?'selected':''}>${t}</option>`).join('')}</select></label><label>Nota para recordar (opcional, sale como aviso en Hoy)<input id="pshnote" value="${esc(p.shNote||'')}"></label>`;
  if(p.inj.lumbar)h+=`<h3 style="margin-top:12px">Espalda baja</h3><label>¿Cómo es la molestia?<select id="plbsev">${[['leve','Leve, va y viene'],['fuerte','Fuerte, o baja por la pierna']].map(([v,t])=>`<option value="${v}" ${(p.lbSev||'leve')===v?'selected':''}>${t}</option>`).join('')}</select></label>`+(LBS(p)?`<p class="small">¿Te pasa alguna de estas? Si no, deja todo sin marcar.</p>${FLAGS.map((f,i)=>`<label class="chk"><input type="checkbox" id="pflag-${i}" ${(p.flags||[])[i]?'checked':''}> ${f}</label>`).join('')}`:'');
- h+=`<div class="row"><button class="pri" data-act="saveprof">Guardar perfil</button><button data-act="rmperson">Quitar perfil</button> <span id="profmsg" class="okmsg"></span></div></section>`;
+ h+=`<div class="row"><button class="pri" data-act="saveprof">Guardar perfil</button><span id="profmsg" class="okmsg"></span></div></section>`;
  h+=`<section class="card"><h3>${p.custom?'Tu rutina':'Tu plan de la semana'}</h3>${r.days.map((d,i)=>`<p><b>Sesión ${i+1} · ${esc(d.name)}:</b> ${d.ex.map(x=>`<span class="pill">${esc(EX[x]?.n||x)}${allowed(who,x)?'':' (bloqueado)'}</span>`).join('')}</p>`).join('')}<p class="small"><b>Cardio:</b> ${esc(r.cardio.txt.split('. ')[0])}.</p><details class="why"><summary>Por qué este plan</summary><ul>${r.why.map(w=>`<li class="small">${esc(w)}</li>`).join('')}</ul><p class="small">${esc(r.cardio.txt)}</p></details></section>`+(p.custom?editor(p):'');
  h+=`<section class="card"><h3>Tu contraseña</h3><p class="small">Ponla una vez y entras con tu correo y esta contraseña, sin esperar enlaces.</p><form id="setpwf"><label>Contraseña nueva<input id="newpw" type="password" autocomplete="new-password" minlength="6" required></label><button type="submit">Guardar contraseña</button></form><p id="setpwmsg" class="okmsg"></p></section>`;
  if(p.weight)h+=`<section class="card"><h3>Proteína orientativa</h3><p>Entre ${Math.round(p.weight*1.0)} y ${Math.round(p.weight*1.6)} g al día, repartida en las comidas. Es un rango de estudios, no un plan; con enfermedad renal u otra condición, consulta antes.</p></section>`;
