@@ -30,6 +30,11 @@ export async function loadAll() {
   if (error) throw error;
   return data;
 }
+export async function loadOne(userId, key) {
+  const { data, error } = await sb.from('entries').select('key,data').eq('user_id', userId).eq('key', key);
+  if (error) throw error;
+  return data[0]?.data || null;
+}
 export async function save(userId, key, obj) {
   const { error } = await sb.from('entries')
     .upsert({ user_id: userId, key, kind: obj.type, data: obj, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
