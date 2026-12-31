@@ -519,12 +519,20 @@ function reopen(ts){
 }
 // ---- borrar una sesión (por ejemplo, una prueba) ----
 const nSer=its=>{const n=its.reduce((a,it)=>a+it.sets.length,0);return n===1?'1 serie':n+' series'};
+function delDlg(){let d=$('#deldlg');if(!d){d=document.createElement('dialog');d.id='deldlg';d.className='deldlg';document.body.appendChild(d)}return d}
 function askDel(ts){
  const s=ts?[...S.sessions,...S.reop].find(x=>x.pid===who&&x.ts===ts):null;if(ts?!s:!draft)return;
- let d=$('#deldlg');if(!d){d=document.createElement('dialog');d.id='deldlg';d.className='deldlg';document.body.appendChild(d)}
+ const d=delDlg();
  d.innerHTML=s?`<h2>¿Borrar esta sesión?</h2><p><b>${esc(dayOf(who,s.day).name||s.day)}</b> · ${esc(fmtD(s.date))} · ${nSer(s.items)}</p><p class="small">Se borran sus pesos y el cardio que marcaste en ella, y deja de contar en tu progreso, tus récords, los pesos sugeridos y la sesión que te toca. No se puede recuperar.</p>`
   :`<h2>${hasDone()?'¿Borrar lo que marcaste?':'¿Empezar de cero?'}</h2><p><b>${esc(dName(draft))}</b> · sin guardar</p><p class="small">La sesión vuelve a quedar sin empezar.</p>`;
  d.insertAdjacentHTML('beforeend',`<p class="small" id="delmsg" role="status" style="color:var(--warn)"></p><button type="button" class="pri big2" data-act="delyes" data-ts="${s?s.ts:''}">Sí, borrar</button><button type="button" class="big2" autofocus data-act="delno">Cancelar</button>`);
+ toast('');d.showModal();
+}
+// Confirmación antes de quitar un perfil: se oculta con todo lo suyo y la app no tiene cómo traerlo de vuelta.
+function askRm(){
+ if(!S.profiles[who])return;const nm=prof(who).name,n=S.sessions.filter(s=>s.pid===who).length;
+ const d=delDlg();
+ d.innerHTML=`<h2>¿Quitar ${nm?'el perfil de '+esc(nm):'este perfil sin nombre'}?</h2><p>${n?`Tiene <b>${n===1?'1 sesión guardada':n+' sesiones guardadas'}</b>.`:'No tiene sesiones guardadas.'}</p><p class="small">Deja de aparecer en la app, junto con sus sesiones, medidas y progreso. No se puede recuperar desde la app.</p><button type="button" class="pri big2" data-act="rmyes" data-pid="${esc(who)}">Sí, quitar</button><button type="button" class="big2" autofocus data-act="delno">Cancelar</button>`;
  toast('');d.showModal();
 }
 // Al borrar una sesión se va también su cardio, salvo que otra igual del mismo día lo use.
@@ -825,7 +833,8 @@ document.addEventListener('click',ev=>{
  if(a==='advance'){const ex=draft.items[i].ex,nx=EX[ex].next,p=prof(who);if(p.custom){saveProfPatch({cdays:migrate(p).map(d=>({...d,ex:d.ex.map(x=>x===ex?nx:x)}))})}else{const adv={...(p.adv||{})};for(const k in adv)if(adv[k]===ex)adv[k]=nx;adv[ex]=nx;saveProfPatch({adv})}replan();render()}
  if(a==='newperson'){const id='u'+Date.now();who=id;tab='hoy';draft=null;S.profiles[id]={...BASE,type:'profile',pid:id};put('p_'+id,S.profiles[id]);render();return}
  if(a==='signout'){signOut().then(()=>location.reload());return}
- if(a==='rmperson'){saveProfPatch({removed:true});who=ids()[0]||'';tab='hoy';draft=null;render();return}
+ if(a==='rmperson'){askRm();return}
+ if(a==='rmyes'){$('#deldlg').close();if(b.dataset.pid!==who)return;saveProfPatch({removed:true});who=ids()[0]||'';tab='hoy';draft=null;render();return}
  if(a==='cardst'){draft.cmin=Math.max(5,Math.min(120,cardGoal()+(+b.dataset.d)));render();return}
  if(a==='cardio'){const D=draft,was=cardDone(D.day,D.date);if(was)D.cmin=was;setCard(D.day,D.date,was?0:cardGoal());render();if(!was)setTimeout(()=>{if(draft===D&&D.g&&D.g.p===sumP()-1&&cardDone(D.day,D.date))goPage(sumP())},900);return}
  if(a==='savesession'){
