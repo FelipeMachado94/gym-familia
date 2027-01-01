@@ -15,6 +15,27 @@ const thN=(k,n)=>U(IMGS[k],n);
 const pair=k=>IMGS[k]?`<span class="pair"><img alt="Inicio" loading="lazy" src="${thN(k,0)}"><img alt="Final" loading="lazy" src="${thN(k,1)}"></span>`:(typeof SVGS!=='undefined'&&SVGS[k]?`<span class="pair svg">${SVGS[k].join('')}</span>`:'<span class="pair"><span class="ph"></span></span>');
 const RAW='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const vid=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' técnica correcta');
+// Un video en español por ejercicio (ejercicio:código de YouTube). Título y disponibilidad comprobados el 2027-01-01. Sin código, se abre la búsqueda.
+const VID=Object.fromEntries(`silla:5fcd0pPWLEQ goblet:5HHITKuLxUs sentbarra:9D7zI27gFHM split:WHlBuTr43U8 escalon:E88WpLYnnSk puente:IkMECJdX7wU rumano:9j_L1KgpK8Y muerto:1-UFXJeP564
+pressmanc:uii5wbbN99w banca:fqsTgdTPRQU hombro:K3GucpAdOM8 remo1:fZYGcNtMWSc remo2:radVWm-e81I jalon:3kudM9qYrNI plancha:SnlSibowEBc lateral:kyOeSuh7LLo
+deadbug:HN3wyEcYC2g birddog:2cxR0u2lOxU escapulas:Lor4Gia2CnE talones:iBLMXdrnQWU curl:FzjC1bFImDY flexinc:lg-1zrCac8c equilibrio:uGS7PzNij2c bulgara:IdilLr9nyuQ
+hipthrust:2DVaazHpotc prensa:tVGdTAK8o4Y extcuad:rf5Nxw0vaOc aperturas:-iDIjE5iNyM remosent:duJvtG1qIko crunch:hl9Yu7UZqHU crunchpolea:ui3iEsYbXtI elevpiernas:F9wTR13Cd3M
+crunchinv:n5zmEJmTixg curlsent:QRdqmRELriI curlinc:sL5K1UYE8I0 curlfem:6JQflLWhKfg abductor:UlBwFUhiIqA aductor:gm8oEdCQg4o pressinc:oTD5g77GgSA elevlat:V3LaKO8iZUE
+pajaro:MkSXElWrtDU triceps:Fv7v6IAHc0I tricepsmanc:N8fGEASufrA martillo:mPvlpDWIoDA antebrazo:xLVDLnW-dQQ rotext:NVMGbS69CVo eliptica:Sbv44Rf-5U0 bancainc:RkveusFgV30
+smithinc:oNsHOGSqzE0 apertinc:fHmiVMFfKkE cruceabajo:VhrLZ26mch8 aperpoleainc:r3KaivD918o pressneutro:WUwCQ40btMQ pressmaq:iBAUNsrwWdI pecdeck:NfQJyaxAJX8 cruce:NMqGDtskB-E
+flexiones:2p-zLSXQZck flexdec:hOx7FQVhUWo bancadec:iEJYLSbkQxg pressdec:YP0SFraiBww fondospecho:fJ5QdPGMkiY dominadas:Eo0vln_clgo chinup:rfMaANCbzx8 jalonv:VUJYixXx5I8
+pullover:giCP7zL5nOA remobarra:3adnRn0fXLY remot:QQWW1b0ilZc remopecho:kEyu3GkRavA remoinv:5QWq0VcLE2I encogbarra:QOgldkIp2Vw encogmanc:2oiKODXPKqM extlumbarmaq:RApRXjQR8KA
+hiperext:YUYuRol9IO8 militar:OHxSwnkSxB8 militarsent:U-nNyFcMoLg arnold:6zUrUsCa3KQ pressmaqh:9Xm9LuT-DKY elevfront:kLbvYQ-l4BA elevlatpolea:OXLuvI4GF7E remoalto:7_ITT0M1ypY
+pajaropolea1:LB861V_mcB4 pajaropolea:A7P8qoWAzvw pajaromaq:T41aqtopLEw facepull:BwFDZGcM0Hc curlbarra:z5RwgAMUEQo curlz:KoHAlbeXtuA curlpolea:qtc_d6lr_yo curlpred:1wBSN5xLzt0
+curlpredmanc:HIqT3n7XgT8 curlpredmaq:8uPG5af7Y8g curlarana:uSC-FubSC7k curlconc:ogwifBtU7aM martillopolea:gL428OTY9Bo martilloinc:Pi-SqoK-eeM curlinv:G1sPWP1Pxe0 tricepsnuca:Z8Qmv4ByV14
+rompecraneos:p542qaoroJY tricepsbarra:mcae9hNQn50 patada:BhXYRgN3kg8 fondostri:yZ1J6ocn1mY fondosbanco:V1K9BFx9OeM presscerrado:lTZkcejjFl0 flexcerradas:yzU8tE28ePE sentfront:yyIpwHq_eE8
+hack:o-1-iESUb-I smithsent:R6t0XL6ffo4 extuna:iEccauq05Yc zancada:6SfmtrsF8wQ zancadaatras:IpSouV9cPxQ rdlbarra:RGSIzpBbrwI buenosdias:Yti49lp8isU sumo:fJNVzyGV_Yo
+pantpie:RLX8HFAOIhg pantsent:w6CEjT5_OLA pantprensa:n4y5lpdoi68 aductorpolea:qlaBnGSSUpY zancadadeficit:cs0khVSACCI stepbarra:NlA1YieDAtQ puentebarra:mv4cRW8vF3c pullthrough:i04NloqHYBE
+patadapolea:39zOeQRHhGk patadacuadr:dbqagbN6gNs elevlatpierna:lHXPm76u8jQ rueda:xIzWGVYFAH8 crunchdec:y55pWfFdgd4 elevpiernasbanco:bm3htOT4HY0 bicicleta:NgEvyVYCfmY giroruso:wuc66c3DOQo
+lenador:BEgusW-p_vc pallof:W8Yf1uyUnoM escalador:XWlDAy4_Dvw remo1polea:sNXQOwL28uU remomaq:S9nhkP0A7Fg remoaltomaq:YaeWXDXVKGE jalonsup:Ytd0RkOhF2c jalon1:EnVBHTB4uRs
+smithhombro:pq_MvGyvjaY pajaroacost:pgxSZCkaP7s curlfempie:Q4ddZ6-F-nE glutham:txO5zibJBuk rdl1:YXjc7TURwfE prensahoriz:bQIcBKwcnlM prensaestrecha:fmHMK1vQbQY puente1:gKuMm9LpA10
+pantsent1:l5XRbpQwKF0`.split(/\s+/).map(x=>[x.slice(0,-12),x.slice(-11)]));
+const vidEx=(k,n)=>VID[k]?'https://www.youtube.com/watch?v='+VID[k]:vid(n);
 
 // Biblioteca. sh = carga el hombro (bloqueado para papá sin autorización). t = por tiempo (segundos).
 const EX={
@@ -708,7 +729,7 @@ function exCard(it,i){
  <button class="ck" data-act="done" data-i="${i}" data-j="${j}" aria-label="Marcar serie ${j+1} como hecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></div>`)+(pv?`<div class="prev">La vez pasada: ${+pv.w?esc(+pv.w)+' kg × ':''}${esc(pv.r)} ${u}${x.pr?' · <b>¡récord!</b>':''}</div>`:x.pr?'<div class="prev"><b>¡Récord!</b></div>':'')}).join('')}</div>
  <div class="exfoot"><span class="row" style="gap:6px"><button class="ghostbtn" data-act="addset" data-i="${i}">+ Serie</button>${it.sets.length>1?`<button class="ghostbtn" data-act="rmset" data-i="${i}" aria-label="Quitar la última serie">− Serie</button>`:''}</span>
  ${optKg(e)||(kg&&sinKg(e))?`<button class="ghostbtn" data-act="kgt" data-i="${i}">${kg?'Sin peso':'+ Agregar peso'}</button>`:''}<label class="chk"><input type="checkbox" id="pain-${i}" data-i="${i}" data-k="pain" ${it.pain?'checked':''}> Sentí dolor</label>
- <a href="${vid(e.n)}" target="_blank" rel="noopener">Video</a></div></article>`;
+ <a href="${vidEx(it.ex,e.n)}" target="_blank" rel="noopener">Video</a></div></article>`;
 }
 let restEnd=0,restIv=null;
 function restTick(){const el=$('#timer');if(!el)return;const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){if(left>-4)suena();el.innerHTML='<span>Lista la siguiente serie</span><button data-act="restskip">Cerrar</button>';clearInterval(restIv);restIv=null;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
@@ -865,7 +886,7 @@ function vLib(){
  ${Object.entries(EX).map(([k,e])=>`<div class="card"><h3>${esc(e.n)}</h3><div class="meta">${esc(e.pat)} · ${esc(e.eq)}${e.next?' · siguiente: '+esc(EX[e.next].n):''}${allowed(who,k)?'':' · bloqueado hasta autorización del hombro'}</div>
  <ul>${e.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
  <div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="tech-${k}" data-tech="${k}" ${tech[k]?'checked':''}> Técnica revisada</label></div>
- ${pics(k)}<div class="links"><a href="${vid(e.n)}" target="_blank" rel="noopener">Buscar video de técnica</a></div></div>`).join('')}`;
+ ${pics(k)}<div class="links"><a href="${vidEx(k,e.n)}" target="_blank" rel="noopener">${VID[k]?'Ver video':'Buscar video de técnica'}</a></div></div>`).join('')}`;
 }
 
 // ---- eventos ----
