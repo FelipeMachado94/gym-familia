@@ -237,6 +237,7 @@ function fixL(p,L){const I=p.inj||{},adv=p.adv||{};const sw=p.swap||{};let o=L.m
  if(LBS(p))o=o.map(x=>FBL[x]||x);else if(I.lumbar)o=o.map(x=>x==='muerto'?'rumano':x);if(I.cuello)o=o.map(x=>x==='crunch'?'crunchinv':x);if(I.codo)o=o.filter(x=>x!=='antebrazo');if(I.rodilla)o=o.map(x=>FBK[x]||x);
  if(I.hombro&&shSt(p)!=='si')o=o.map(x=>EX[x]?.sh&&!(shSt(p)==='limite'&&EX[x].shl)&&FBH[x]?FBH[x]:x);
  return [...new Set(o)];}
+const quiereMus=g=>/músculo/i.test(g||''); // "Ganar músculo" o "Tonificar (más músculo…)"
 const COMP=['Sentadilla','Bisagra de cadera','Empuje','Tracción','Pierna a una pierna','Glúteo'];
 function dose(pid,ex){const p=prof(pid),e=EX[ex]||{},age=+p.age||0,v=lvl(p),I=p.inj||{},risk=I.hombro||LBS(p)||age>=65,w=weeksFor(pid),g=p.goal||'',fzG=/Fuerza/.test(g),nd=Math.min(5,wdList(p).length||+p.days||3);
  if(e.cardio)return{sets:1,lo:e.lo,hi:e.hi,rest:0,rir:''};
@@ -247,8 +248,9 @@ function dose(pid,ex){const p=prof(pid),e=EX[ex]||{},age=+p.age||0,v=lvl(p),I=p.
  else if(fzG&&main){if(v>=1&&age<50&&w>=2){lo=4;hi=6}else{lo=6;hi=8}}
  else if(main){lo=8;hi=12}
  else{lo=10;hi=15}
- const ramp=risk?6:3,strR=lo<8&&main;let sets=3;
- if(w>=ramp&&v>=1&&main&&!risk&&!strR&&(nd<=4||(p.split||'grupos')==='grupos'))sets=4;
+ // 4 series solo en ejercicios grandes: con experiencia desde la semana 3; empezando y con meta de músculo, desde la 6. Solo fuerza, lesión o 65 años o más: 3.
+ const mus=quiereMus(g),strR=lo<8&&main;let sets=3;
+ if(main&&!risk&&(v>=1?w>=3:mus&&w>=6)&&(!fzG||mus)&&(nd<=4||(p.split||'grupos')==='grupos'))sets=4;
  const small=!COMP.includes(e.pat)||e.acc||['abductor','aductor','aperturas'].includes(ex),rest=small?60:strR?120:90; // pequeños 1 min; grandes: fuerza (menos de 8 reps) 2 min, hipertrofia 90 s
  const rir=v===0||risk?'Termina cada serie con 2 o 3 repeticiones de reserva.':main?'Termina cada serie a 1 o 2 repeticiones del fallo.':'Lleva la última serie cerca del fallo, con técnica limpia.';
  return{sets,lo,hi,rest,rir}}
@@ -318,7 +320,8 @@ function plan(p){
  if(I.hombro&&shSt(p)==='limite'){days.filter(isUp).slice(0,2).forEach(x=>x.ex.push('rotext'));why.push('Hombro autorizado con límite: solo ejercicios livianos con el brazo por debajo de la altura del hombro (remos, rotación externa con banda, brazos). Nada por encima de la cabeza ni fondos. Si duele, se para.')}
  const big=risk?'10 a 15':fz?(v>=1&&age<50?'4 a 6 (las 2 primeras semanas, 6 a 8)':'6 a 8'):'8 a 12';
  why.push(`Series y repeticiones según tu edad, meta y experiencia: ejercicios grandes de ${big} repeticiones con ${fz&&!risk?'2 minutos':'90 segundos'} de descanso, y los más pequeños de 10 a 15 con 1 minuto. Si necesitas más, toca +15 en el descanso.`);
- why.push(risk||v===0?'Siempre 3 series por ejercicio, dejando 2 o 3 repeticiones de reserva; las primeras semanas, con poco peso para aprender la técnica.':`Siempre 3 series por ejercicio${fz?'':', y 4 en los ejercicios grandes tras las primeras 3 semanas'}, terminando a 1 o 2 repeticiones del fallo.`);
+ const mus=quiereMus(g),cuatro=!risk&&(!fz||mus)&&(v>=1||mus)&&(d<=4||sp==='grupos');
+ why.push(`${cuatro?`3 series por ejercicio, y 4 en los ejercicios grandes después de las primeras ${v>=1?3:6} semanas, para sumar más series por músculo`:'Siempre 3 series por ejercicio'}, ${risk||v===0?'dejando 2 o 3 repeticiones de reserva; las primeras semanas, con poco peso para aprender la técnica':'terminando a 1 o 2 repeticiones del fallo'}.`);
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
  if(gym)why.push('Se eligen versiones con más evidencia para crecer: curl femoral sentado, tríceps con el brazo arriba y ejercicios con buen estiramiento del músculo.');
  days.forEach(x=>{x.ex=fixL(p,x.ex);if(casa)x.ex=x.ex.filter(k=>!/Máquina|Polea|Barra fija/.test(EX[k]?.eq||''));if(!x.ex.some(k=>EX[k]?.pat==='Core'))x.ex.push(casa?'crunch':'plancha')});
