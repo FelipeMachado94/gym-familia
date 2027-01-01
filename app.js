@@ -335,7 +335,7 @@ function plan(p){
  why.push('Todas las metas se entrenan con fuerza para ganar músculo; para bajar grasa, el cardio y la comida suman, pero los ejercicios son los mismos.');
  if(gym)why.push('Se eligen versiones con más evidencia para crecer: curl femoral sentado, tríceps con el brazo arriba y ejercicios con buen estiramiento del músculo.');
  days.forEach(x=>{x.ex=fixL(p,x.ex);if(casa)x.ex=x.ex.filter(k=>!/Máquina|Polea|Barra fija/.test(EX[k]?.eq||''));if(!x.ex.some(k=>EX[k]?.pat==='Core'))x.ex.push(casa?'crunch':'plancha')});
- why.push(`Cada sesión lleva al menos un ejercicio de abdomen. ${mus&&!risk?'Con 4 series por ejercicio, una sesión dura de 1 hora a 1 hora y cuarto de fuerza, más 20 minutos de cardio: en total, unas 1 hora y 20 a 1 hora y 35':'Con 3 series por ejercicio, una sesión dura de 55 minutos a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media'}. Si eliges menos tiempo, se quitan ejercicios del final, nunca series.`);
+ why.push(`Cada sesión lleva al menos un ejercicio de abdomen. ${mus&&!risk&&!muchos(p)?'Con 4 series por ejercicio, una sesión dura de 1 hora a 1 hora y cuarto de fuerza, más 20 minutos de cardio: en total, unas 1 hora y 20 a 1 hora y 35':'Con 3 series por ejercicio, una sesión dura de 55 minutos a 1 hora y 10 de fuerza, más 20 minutos de cardio: en total, de 1 hora y cuarto a 1 hora y media'}. Si eliges menos tiempo, se quitan ejercicios del final, nunca series.`);
  schedule(p,days);
  return{days,why,cardio:cardioPlan(p)};
 }
