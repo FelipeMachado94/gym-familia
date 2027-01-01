@@ -384,7 +384,7 @@ function flush(){return sending=sending.then(async()=>{
  $('#savestate').textContent=bad?'Sin conexión: quedó guardado en este celular y se envía solo cuando vuelva.':'Guardado'})}
 async function loadData(){
  $('#savestate').textContent='Cargando tus datos…';
- const rows=await conTope(loadAll(),copia()?10000:30000);guardaCopia(rows);take(rows);
+ const rows=await conTope(loadAll(),copia()?5000:30000);guardaCopia(rows);take(rows);
  $('#savestate').textContent='Tus datos son privados: solo tú los ves';
  if(Q.size)flush();
 }
@@ -1050,8 +1050,8 @@ let loading=false;
 async function start(){
  if(loading)return;
  if(!off)$('#savestate').textContent='Cargando…';
- // Con el acceso vencido y sin señal, Supabase reintenta por mucho tiempo: a los 10 s se abre la copia o se ofrece Reintentar.
- let s;try{if(navigator.onLine===false&&copia())throw new Error('sin conexión');s=await conTope(currentSession())}catch(e){if(!off&&(!uid||loadBad)&&!loading)sinRed();return}
+ // Con el acceso vencido y sin señal, Supabase reintenta por mucho tiempo: a los 4 s se abre la copia, o a los 10 s se ofrece Reintentar.
+ let s;try{if(navigator.onLine===false&&copia())throw new Error('sin conexión');s=await conTope(currentSession(),copia()?4000:10000)}catch(e){if(!off&&(!uid||loadBad)&&!loading)sinRed();return}
  if(loading||(uid&&!loadBad&&!off))return; // otro arranque ya cargó los datos
  if(!s){if(off){keep();draft=null;Q.clear();uid=null;off=false}loadBad=false;LS.del(CK);vLogin();return}
  if(off&&uid===s.user.id)return reconecta();

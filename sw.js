@@ -29,14 +29,17 @@ self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{co
  for(const u of ['','app.js','manifest.json']){const r=await fetch(raiz+u,{cache:'no-cache'});if(!r.ok)throw new Error(u);await guardar(c,raiz+u,r)}})())});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('gym-')&&k!==C)await caches.delete(k);await self.clients.claim()})()));
 
+let lenta=0; // última vez que la red no contestó a tiempo: por 20 s lo demás sale de la copia, sin sumar esperas
 async function redPrimero(e){
  const c=await caches.open(C),k=clave(e.request.url);
  const red=fetch(e.request).then(r=>{if(r.ok&&!r.redirected){const copia=r.clone();e.waitUntil(guardar(c,k,copia).catch(()=>{}))}return r});
- e.waitUntil(red.catch(()=>{}));
- const tope=new Promise(ok=>setTimeout(ok,4000,null));
+ e.waitUntil(red.then(()=>{lenta=0},()=>{}));
+ const tope=new Promise(ok=>setTimeout(ok,Date.now()-lenta<20000?0:4000,null));
  let r=null;try{r=await Promise.race([red,tope])}catch(x){}
  if(r&&r.status<500)return r;
- return await c.match(k)||red;
+ const h=await c.match(k);if(!h)return red;
+ if(r===null)lenta=Date.now();
+ return h;
 }
 async function copiaPrimero(e){
  const c=await caches.open(C),u=e.request.url,h=await c.match(u);if(h)return h;
