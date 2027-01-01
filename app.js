@@ -351,9 +351,16 @@ let uid=null,loadBad=false;
 let busy=Promise.resolve();
 function put(id,obj){const p=putNow(id,obj);busy=Promise.allSettled([busy,p]);return p}
 let rev=0; // cambia con cada guardado o borrado: una lectura empezada antes ya no vale
-const del=async key=>{rev++;await remove(uid,key);Q.delete(key);LS.del(qk(key))};
+const del=async key=>{if(off)throw new Error('sin conexión');rev++;await remove(uid,key);copiaFila(key,null);Q.delete(key);LS.del(qk(key))};
 // Copia en el celular (localStorage, por cuenta). Si el navegador no la permite, la app sigue como antes.
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}},keys(p){try{return Object.keys(localStorage).filter(k=>k.startsWith(p))}catch(e){return[]}}};
+// Copia de lo último leído, para abrir la app sin internet. Es de una sola cuenta por celular y se borra al salir.
+let off=false; // true: se está viendo la copia, falta hablar con el servidor
+const CK='gym_c',copia=()=>{const c=LS.get(CK);return c&&c.uid&&Array.isArray(c.rows)&&c.rows.length?c:null};
+// Si ya no cabe, se borra: mejor no tener copia que mostrar una vieja como si fuera la actual.
+const guardaCopia=rows=>{if(!rows.length)return;try{localStorage.setItem(CK,JSON.stringify({uid,rows}))}catch(e){LS.del(CK)}};
+const copiaFila=(key,data)=>{const c=copia();if(!c||c.uid!==uid)return;const rows=c.rows.filter(r=>r.key!==key);if(data)rows.push({key,data});guardaCopia(rows)};
+const conTope=(pr,ms=10000)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('sin respuesta')),ms))]);
 // Q: lo que falta enviar a Supabase. Se anota antes de enviar y se borra al confirmarse; lo pendiente se reintenta al abrir, al volver a la app y al recuperar la conexión.
 const Q=new Map(),qk=k=>`gym_q|${uid}|${k}`;
 let sending=Promise.resolve();
@@ -363,11 +370,11 @@ function putNow(key,obj){rev++;const v=JSON.stringify(obj);Q.set(key,v);LS.set(q
 function flush(){return sending=sending.then(async()=>{
  if(!uid||!Q.size)return;let bad=0;
  for(const [k,v] of [...Q]){if(!Q.has(k))continue;
-  try{let o=JSON.parse(v);o=mix(o._p?await loadOne(uid,k):null,o);await save(uid,k,o);if(Q.get(k)===v){Q.delete(k);LS.del(qk(k));if(o.type==='profile'&&S.profiles[o.pid])S.profiles[o.pid]=o}}catch(e){bad++}}
+  try{let o=JSON.parse(v);o=mix(o._p?await loadOne(uid,k):null,o);await save(uid,k,o);copiaFila(k,o);if(Q.get(k)===v){Q.delete(k);LS.del(qk(k));if(o.type==='profile'&&S.profiles[o.pid])S.profiles[o.pid]=o}}catch(e){bad++}}
  $('#savestate').textContent=bad?'Sin conexión: quedó guardado en este celular y se envía solo cuando vuelva.':'Guardado'})}
 async function loadData(){
  $('#savestate').textContent='Cargando tus datos…';
- take(await loadAll());
+ const rows=await conTope(loadAll(),copia()?10000:30000);guardaCopia(rows);take(rows);
  $('#savestate').textContent='Tus datos son privados: solo tú los ves';
  if(Q.size)flush();
 }
@@ -385,9 +392,10 @@ function take(rows){
 let sucio=false; // hay un formulario a medio llenar: no se redibuja para no borrarlo
 async function refresh(){
  if(!uid||loadBad||loading)return;
+ if(off)return start();
  await flush();
  let nuevo=false;
- if(Date.now()-leido>10000){const r=rev,antes=JSON.stringify(S);try{const rows=await loadAll();if(r===rev&&!document.hidden){take(rows);nuevo=JSON.stringify(S)!==antes}}catch(e){}}
+ if(Date.now()-leido>10000){const r=rev,antes=JSON.stringify(S);try{const rows=await loadAll();if(r===rev&&!document.hidden){guardaCopia(rows);take(rows);nuevo=JSON.stringify(S)!==antes}}catch(e){}}
  if((nuevo||dia!==today())&&!sucio&&!document.querySelector('dialog[open]'))render();
 }
 // ---- progresión ----
@@ -692,10 +700,27 @@ function exCard(it,i){
  <a href="${vid(e.n)}" target="_blank" rel="noopener">Video</a></div></article>`;
 }
 let restEnd=0,restIv=null;
-function restTick(){const el=$('#timer');if(!el)return;const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){el.innerHTML='<span>Lista la siguiente serie</span><button data-act="restskip">Cerrar</button>';clearInterval(restIv);restIv=null;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
+function restTick(){const el=$('#timer');if(!el)return;const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){if(left>-4)suena();el.innerHTML='<span>Lista la siguiente serie</span><button data-act="restskip">Cerrar</button>';clearInterval(restIv);restIv=null;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}
  el.innerHTML=`<span>Descanso ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</span><button data-act="restm">−15</button><button data-act="restp">+15</button><button data-act="restskip">Saltar</button>`}
 function startRest(sec){restEnd=Date.now()+sec*1000;const el=$('#timer');if(el)el.hidden=false;clearInterval(restIv);restIv=setInterval(restTick,500);restTick()}
 function stopRest(){clearInterval(restIv);restIv=null;const el=$('#timer');if(el)el.hidden=true}
+// Aviso al terminar el descanso. iPhone no deja vibrar y solo permite sonido si antes hubo un toque: por eso se prepara en cada toque de la sesión.
+// 'ambient' suena encima de la música sin pausarla; con el iPhone en silencio no suena.
+let ac=null;
+function preparaSonido(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new A()}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
+function suena(){try{if(!ac||ac.state!=='running')return;[0,.25,.5].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=i<2?880:1175;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+(i<2?.18:.45));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
+// Pantalla encendida mientras la sesión está abierta. Tras 30 min sin tocarla se suelta, para no gastar la batería si se queda olvidada.
+let wl=null,wlP=false,toque=Date.now();
+async function despierta(){
+ const on=()=>!!$('#pager')&&!document.hidden&&Date.now()-toque<18e5;
+ if(!on()){if(wl){wl.release().catch(()=>{});wl=null}if(ac&&!$('#pager'))ac.suspend().catch(()=>{});return}
+ if((wl&&!wl.released)||wlP||!navigator.wakeLock)return;
+ wlP=true;try{wl=await navigator.wakeLock.request('screen')}catch(e){}finally{wlP=false}
+ if(!on())despierta();
+}
+setInterval(despierta,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)toque=Date.now();despierta()});
+document.addEventListener('touchstart',()=>{toque=Date.now()},{passive:true});
 const RM=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fitPager(){}
 // En un ejercicio la barra Completar/Siguiente queda fija abajo; el descanso pasa arriba para no taparla.
@@ -890,7 +915,7 @@ document.addEventListener('click',ev=>{
  if(a==='altpick'){const x=b.dataset.x,it=draft.items[i],f=it.ex,m=altOpen&&altOpen.m;altOpen=null;const ni=mkItem(who,x);if(it.sets.some(y=>y.done))draft.items.splice(i+1,0,ni);else{draft.items[i]=ni;draft.items.forEach(y=>{if(y.ss===f)y.ss=''})}if(m==='siempre'){const p=prof(who);if(p.custom){saveProfPatch({cdays:migrate(p).map(d=>({...d,ex:d.ex.map(y=>y===f?x:y)}))})}else{const sw={...(p.swap||{})};for(const k in sw)if(sw[k]===f)sw[k]=x;sw[f]=x;delete sw[x];saveProfPatch({swap:sw})}toast(EX[x].n+' reemplaza a '+EX[f].n+' en tu plan')}else toast('Hoy: '+EX[x].n+' en lugar de '+EX[f].n);render();return}
  if(a==='advance'){const ex=draft.items[i].ex,nx=EX[ex].next,p=prof(who);if(p.custom){saveProfPatch({cdays:migrate(p).map(d=>({...d,ex:d.ex.map(x=>x===ex?nx:x)}))})}else{const adv={...(p.adv||{})};for(const k in adv)if(adv[k]===ex)adv[k]=nx;adv[ex]=nx;saveProfPatch({adv})}replan();render()}
  if(a==='newperson'){const id='u'+Date.now();who=id;tab='hoy';draft=null;S.profiles[id]={...BASE,type:'profile',pid:id};put('p_'+id,S.profiles[id]);render();return}
- if(a==='signout'){signOut().then(()=>location.reload());return}
+ if(a==='signout'){LS.del(CK);signOut().then(()=>location.reload());return}
  if(a==='rmperson'){askRm();return}
  if(a==='rmyes'){$('#deldlg').close();if(b.dataset.pid!==who)return;saveProfPatch({removed:true});who=ids()[0]||'';tab='hoy';draft=null;render();return}
  if(a==='cardst'){draft.cmin=Math.max(5,Math.min(120,cardGoal()+(+b.dataset.d)));render();return}
@@ -940,7 +965,9 @@ document.addEventListener('change',ev=>{
  if(t.id==='chartex'){chartEx=t.value;drawCharts()}
  if(t.dataset.k==='pain'&&draft){draft.items[+t.dataset.i].pain=t.checked}
  if(t.classList&&t.classList.contains('wa')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0),it=draft.items[+t.dataset.i];if(v>0&&it){pesoTodas(it,v);setTimeout(render,250)}return}
- if(t.classList&&t.classList.contains('wv')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0);const it=draft.items[+t.dataset.i];setKg(it,+t.dataset.j,v);render()}
+ if(t.classList&&t.classList.contains('wv')&&draft){const v=Math.max(0,+String(t.value).replace(',','.')||0);const it=draft.items[+t.dataset.i];setKg(it,+t.dataset.j,v);
+  // Sin redibujar: si el toque que cierra el teclado es en ✓ o Completar, redibujar aquí lo perdía y había que tocar dos veces.
+  document.querySelectorAll(`input.wv[data-i="${t.dataset.i}"]`).forEach(x=>{x.value=+it.sets[+x.dataset.j]?.w||0});keep()}
  if(t.dataset.tech){const p=prof(who);saveProfPatch({tech:{...(p.tech||{}),[t.dataset.tech]:t.checked}})}
 });
 // Al salir de la app: toma el peso que se estaba escribiendo y copia la sesión. Al volver, envía lo pendiente.
@@ -949,7 +976,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){const t=do
 addEventListener('pageshow',ev=>{if(ev.persisted)refresh()});
 document.addEventListener('input',ev=>{if((tab==='perfil'||tab==='med')&&ev.target.closest('#view'))sucio=true});
 addEventListener('pagehide',keep);
-addEventListener('online',()=>{if(loadBad)start();else if(uid)flush()});
+addEventListener('online',()=>{if(loadBad||off)start();else if(uid)flush()});
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-act="retry"]'))start()});
 ro=new ResizeObserver(()=>{if(tab==='prog')drawCharts()});ro.observe(document.body);
 
@@ -1005,19 +1032,44 @@ document.addEventListener('submit',async ev=>{
  $('#lmsg').textContent=error?'No se pudo enviar el enlace: el correo de la app manda pocos por hora. Entra con contraseña o con Google, o espera un rato.':'Revisa tu correo y abre el enlace desde este mismo celular.';
 });
 const noNet=()=>{loadBad=true;$('#savestate').textContent='No se pudieron cargar tus datos';$('#view').innerHTML='<section class="card"><h2>Sin conexión</h2><p>No pudimos traer tus datos, pero no se borraron. Revisa tu internet e inténtalo de nuevo.</p><button class="pri big2" data-act="retry">Reintentar</button></section>'};
+// Sin conexión pero con copia en este celular: se abre con lo último guardado. Lo que se registre queda en Q y se envía al volver la señal.
+function sinRed(){const c=copia();if(!c){noNet();return}
+ uid=c.uid;off=true;loadBad=false;$('#out').hidden=false;take(c.rows);mergeCex();restore();render();
+ $('#savestate').textContent='Sin conexión: ves lo último guardado en este celular. Puedes entrenar normal.'}
 let loading=false;
 async function start(){
  if(loading)return;
- $('#savestate').textContent='Cargando…';
- // Con el acceso vencido y sin señal, Supabase reintenta por mucho tiempo: a los 10 s se ofrece Reintentar.
- let s;try{s=await Promise.race([currentSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('sin respuesta')),10000))])}catch(e){if((!uid||loadBad)&&!loading)noNet();return}
- if(loading||(uid&&!loadBad))return; // otro arranque ya cargó los datos
- if(!s){loadBad=false;vLogin();return}
+ if(!off)$('#savestate').textContent='Cargando…';
+ // Con el acceso vencido y sin señal, Supabase reintenta por mucho tiempo: a los 10 s se abre la copia o se ofrece Reintentar.
+ let s;try{if(navigator.onLine===false&&copia())throw new Error('sin conexión');s=await conTope(currentSession())}catch(e){if(!off&&(!uid||loadBad)&&!loading)sinRed();return}
+ if(loading||(uid&&!loadBad&&!off))return; // otro arranque ya cargó los datos
+ if(!s){if(off){keep();draft=null;Q.clear();uid=null;off=false}loadBad=false;LS.del(CK);vLogin();return}
+ if(off&&uid===s.user.id)return reconecta();
+ if(off){keep();draft=null;Q.clear();off=false}
  uid=s.user.id;loading=true;
  $('#out').hidden=false;
  // Sin datos no se dibuja la app: se vería vacía, como si se hubiera borrado todo.
- try{await loadData();loadBad=false}catch(e){noNet();return}finally{loading=false}
- mergeCex();restore();render();
+ try{await loadData();loadBad=false}catch(e){if(copia()?.uid===uid)sinRed();else noNet();return}finally{loading=false}
+ mergeCex();restore();render();fotos();
 }
-onAuth(s=>{if(s&&!uid)start()});
+// Volvió la señal con la app abierta: trae lo nuevo y envía lo pendiente sin sacar a nadie de su sesión.
+async function reconecta(){
+ loading=true;const r=rev;
+ try{const rows=await conTope(loadAll());off=false;if(r===rev){guardaCopia(rows);take(rows)}else leido=0}catch(e){return}finally{loading=false}
+ $('#savestate').textContent='Tus datos son privados: solo tú los ves';
+ if(Q.size)flush();
+ if(!sucio&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea'))render();
+ fotos();
+}
+setInterval(()=>{if(off&&!document.hidden)start()},30000);
+// Va al final: corre después de que el toque ya abrió, cambió o cerró la sesión.
+document.addEventListener('click',()=>{toque=Date.now();if($('#pager'))preparaSonido();despierta()});
+// Guarda el programa y las fotos de las rutinas para abrir sin internet (sw.js).
+const SW='serviceWorker'in navigator&&navigator.serviceWorker;
+if(SW)SW.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+function fotos(){if(!SW||navigator.connection?.saveData)return;const L=new Set();
+ ids().filter(k=>prof(k).onboarded).forEach(k=>routine(k).days.forEach(d=>d.ex.forEach(x=>{if(IMGS[x])[0,1].forEach(n=>L.add(U(IMGS[x],n)))})));
+ if(L.size)Object.values(ST).forEach(t=>{if(t.img)[0,1].forEach(n=>L.add(stImg(t.img,n)))});
+ SW.ready.then(r=>r.active&&r.active.postMessage({fotos:[...L].map(u=>new URL(u,location.href).href)})).catch(()=>{})}
+onAuth(s=>{if(s&&(!uid||off))start()});
 start();
